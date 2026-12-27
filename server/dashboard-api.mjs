@@ -5,6 +5,9 @@ import { ResponseContractError, assertResponse, validateRequest } from '../share
 const MAX_CHARS = 1_000_000
 const HEADER = '<!-- local dashboard data; not for git -->\n'
 
+// An input that the store refuses.
+export class DashboardInputError extends Error {}
+
 export function createStore(file) {
   return {
     file,
@@ -16,8 +19,8 @@ export function createStore(file) {
       return fs.readFileSync(file, 'utf8')
     },
     write(markdown) {
-      if (typeof markdown !== 'string') throw new Error('invalid-markdown')
-      if (markdown.length > MAX_CHARS) throw new Error('too-large')
+      if (typeof markdown !== 'string') throw new DashboardInputError('invalid-markdown')
+      if (markdown.length > MAX_CHARS) throw new DashboardInputError('too-large')
       fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
       const tmp = `${file}.tmp`
       fs.writeFileSync(tmp, markdown.endsWith('\n') ? markdown : `${markdown}\n`, {
@@ -53,8 +56,11 @@ function putResult(raw, activeStore) {
   if (validateRequest('PUT', payload)) return { status: 400, body: { error: 'invalid-markdown' } }
   try {
     activeStore.write(payload.markdown)
-  } catch {
-    return { status: 400, body: { error: 'invalid-markdown' } }
+  } catch (error) {
+    if (error instanceof DashboardInputError) return { status: 400, body: { error: 'invalid-markdown' } }
+    // The text of an fs error holds an absolute path, so only its code is logged.
+    console.error(`Dashboard: write failed (${error.code ?? error.name})`)
+    return { status: 500, body: { error: 'write-failed' } }
   }
   return { status: 200, body: { ok: true } }
 }

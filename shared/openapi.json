@@ -140,6 +140,16 @@
               }
             }
           },
+          "500": {
+            "description": "The board file could not be saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveFailed"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token file is set and the request has no valid bearer token.",
             "headers": {
@@ -206,6 +216,17 @@
           "error": {
             "type": "string",
             "enum": ["read-failed"]
+          }
+        }
+      },
+      "SaveFailed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": ["write-failed"]
           }
         }
       },

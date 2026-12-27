@@ -3,7 +3,7 @@
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createStore, handleDashboardApi } from './dashboard-api.mjs'
 
 function response() {
@@ -58,6 +58,41 @@ describe('local dashboard store', () => {
       expect(readFileSync(file, 'utf8')).toContain('# Reise')
     } finally {
       rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+// id: ADR-0002
+describe('a save that the disk refuses', () => {
+  it('answers 500 with a fixed text and logs only the error code', async () => {
+    const full = Object.assign(new Error('ENOSPC: no space left on device, write /home/kim/dashboard.md.tmp'), {
+      code: 'ENOSPC',
+    })
+    const store = {
+      write() {
+        throw full
+      },
+    }
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const res = response()
+      const payload = JSON.stringify({ markdown: '# Reise\n' })
+      handleDashboardApi(
+        {
+          method: 'PUT',
+          on(event, cb) {
+            if (event === 'data') cb(Buffer.from(payload))
+            if (event === 'end') cb()
+          },
+        },
+        res,
+        store,
+      )
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect([res.statusCode, JSON.parse(res.body)]).toEqual([500, { error: 'write-failed' }])
+      expect(log.mock.calls).toEqual([['Dashboard: write failed (ENOSPC)']])
+    } finally {
+      log.mockRestore()
     }
   })
 })
