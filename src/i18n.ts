@@ -16,7 +16,7 @@ export const messages = {
   saved: 'Saved',
   saving: 'Saving…',
   saveFailed: 'Could not save the local file.',
-  loadFailed: 'Could not read the local file. Start the app with npm start so it can write locally.',
+  loadFailed: 'Could not read the local file. Start the app with make dev or make run so it can write locally.',
   pinned: 'Pinned',
   edit: 'Edit',
   save: 'Save',

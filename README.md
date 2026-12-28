@@ -27,11 +27,10 @@ npm install -g .
 ## Run from a checkout
 
 ```sh
-npm install
-npm start
+make dev
 ```
 
-The dev server listens on http://127.0.0.1:5173. `npm run preview` builds and serves the production UI on https://127.0.0.1:4173. That server uses a self-signed certificate, `data/tls/cert.pem` and `data/tls/key.pem`, and creates the pair when it is missing. An expired pair is replaced. `--cert` and `--key` (or `DASHBOARD_TLS_CERT` and `DASHBOARD_TLS_KEY`) select different files.
+`make dev` runs the source in Podman, so the host needs no Node. The dev server listens on http://127.0.0.1:5173 and uses the board file `data/dashboard.md`. A changed file shows without a build, and Ctrl-C stops the server. `npm run preview` builds and serves the production UI on https://127.0.0.1:4173. That server uses a self-signed certificate, `data/tls/cert.pem` and `data/tls/key.pem`, and creates the pair when it is missing. An expired pair is replaced. `--cert` and `--key` (or `DASHBOARD_TLS_CERT` and `DASHBOARD_TLS_KEY`) select different files.
 
 ```sh
 dashboard --help

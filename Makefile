@@ -19,6 +19,8 @@ OWNER ?= rbe
 # two projects share it (references/ports.md of r-github-pipeline).
 PORT ?= 8443
 HOST_PORT ?= 8445
+# DEV_PORT is the port of the dev server that make dev of r-node starts.
+DEV_SERVER = 1
 DEV_PORT ?= 5173
 DATA_FILE ?= data/dashboard.md
 DATA_ENV ?= DASHBOARD_FILE
@@ -32,7 +34,7 @@ KEEP_VERSIONS ?= 2
 NODE_VERSION ?= 24
 NODE_IMAGE ?= docker.io/library/node:$(NODE_VERSION)-bookworm-slim
 
-HELP_LEAD ?= Podman is the only container engine, on a laptop and in CI. Node $(NODE_VERSION) stays in the image. npm start is the Vite dev server on http://127.0.0.1:$(DEV_PORT). The data file is ./$(DATA_FILE).
+HELP_LEAD ?= Podman is the only container engine, on a laptop and in CI. Node $(NODE_VERSION) stays in the image. make dev is the Vite dev server on http://127.0.0.1:$(DEV_PORT). The data file is ./$(DATA_FILE).
 
 # The command variables of the contract. NODE_SETUP, NODE_DEPS, and
 # VITEST_COVERAGE come from r-node/node.mk.
