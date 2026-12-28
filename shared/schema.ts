@@ -58,6 +58,10 @@ export interface components {
             /** @enum {string} */
             error: "read-failed";
         };
+        SaveFailed: {
+            /** @enum {string} */
+            error: "write-failed";
+        };
         WriteFailed: {
             /** @enum {string} */
             error: "invalid-json" | "invalid-markdown" | "invalid-body";
@@ -194,6 +198,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description The board file could not be saved. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveFailed"];
                 };
             };
         };

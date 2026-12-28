@@ -7,7 +7,10 @@ export type DashboardFile = components['schemas']['DashboardFile']
 export type DashboardWrite = components['schemas']['DashboardWrite']
 export type DashboardSaved = components['schemas']['DashboardSaved']
 export type DashboardProblem =
-  components['schemas']['ReadFailed'] | components['schemas']['WriteFailed'] | components['schemas']['MethodNotAllowed']
+  | components['schemas']['ReadFailed']
+  | components['schemas']['WriteFailed']
+  | components['schemas']['SaveFailed']
+  | components['schemas']['MethodNotAllowed']
 
 export class DashboardClientError extends Error {
   readonly status: number

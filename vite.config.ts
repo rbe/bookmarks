@@ -40,7 +40,8 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'json-summary', 'lcov'],
       reportsDirectory: 'build/coverage',
-      include: ['src/**', 'scripts/**', 'server/**', 'shared/validate.mjs', 'client/src/**'],
+      // Code files only: this provider also reads each uncovered file that matches.
+      include: ['{src,scripts,server,client/src}/**/*.{js,mjs,ts,tsx}', 'shared/validate.mjs'],
       exclude: ['**/*.test.*'],
     },
   },
