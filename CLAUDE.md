@@ -13,7 +13,7 @@ This project ships as a container image, with a manual publish. The skills are i
 |                     |                                                  |
 | ------------------- | ------------------------------------------------ |
 | Name                | dashboard                                        |
-| Vite dev server     | http://127.0.0.1:5173 (`npm start`)              |
+| Vite dev server     | http://127.0.0.1:5173 (`make dev`)               |
 | Podman HTTPS server | https://127.0.0.1:8445 (`make run`)              |
 | Data file           | `data/dashboard.md`                              |
 | Data env            | `DASHBOARD_FILE`                                 |

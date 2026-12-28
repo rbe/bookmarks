@@ -28,8 +28,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "vite --host 127.0.0.1 --port 5173",
-    "dev": "vite --host 127.0.0.1 --port 5173",
+    "dev": "vite",
     "generate": "openapi-typescript shared/openapi.json -o shared/schema.ts",
     "build": "npm run generate && tsc --noEmit && vite build",
     "preview": "npm run build && node server/serve.mjs",
