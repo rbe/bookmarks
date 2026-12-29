@@ -78,6 +78,7 @@ function walk(dl: Element, stack: string[], into: System[]) {
       pinned: false,
       fields: {},
       links: [{ label, href, role: '' }],
+      text: '',
     })
   }
 }

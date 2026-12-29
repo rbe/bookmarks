@@ -59,6 +59,10 @@ GitHub Packages needs this in the consuming project's `.npmrc`:
 
 The board can be open in two windows, or in OrgMe and in an editor. A window that saves on an older board first takes over the changes of the other one, and says so. If both changed the same system, the form opens again and shows the other version. Save replaces that version, and Cancel keeps it.
 
+## Text by hand
+
+You can write your own lines and `<!-- comments -->` into the board file. The page keeps them when it saves. The form of a system shows the lines of that system under "Other text in the file". The page writes them after the links of the system. If you delete the system, its lines go too.
+
 ## Podman
 
 Podman and make are enough to build and run the app. Node.js and TypeScript are not required on the host. `make build` compiles the UI in the Node image and writes `build/dist`. The `Containerfile` only copies `build/dist`.

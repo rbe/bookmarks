@@ -1,7 +1,7 @@
 import { ConflictError, loadDashboard, saveDashboard } from './api'
 import type { BoardChange, ChangeResult, Conflict } from './changes'
 import { parseDashboard, serializeDashboard } from './markdown'
-import type { System } from './types'
+import type { Board, System } from './types'
 
 /** What became of one change. */
 export type Outcome =
@@ -33,7 +33,7 @@ class BoardFile {
   private path = ''
   private markdown = ''
   private revision = ''
-  private saved: System[] = []
+  private saved: Board = { header: '', subjects: [], systems: [] }
   private waiting: BoardChange[] = []
   private saves = 0
   private queue: Promise<void> = Promise.resolve()
@@ -98,7 +98,7 @@ class BoardFile {
     const systems = this.waiting.reduce((board, change) => {
       const result = change(board)
       return 'conflict' in result ? board : result.systems
-    }, this.saved)
+    }, this.saved.systems)
     this.listener?.show({ path: this.path, systems })
   }
 
@@ -125,7 +125,7 @@ class BoardFile {
     const arrived = await this.saveThatArrived(change)
     if (arrived) return arrived
     for (let tries = 0; tries < MAX_TRIES; tries += 1) {
-      const result = change(this.saved)
+      const result = change(this.saved.systems)
       if ('conflict' in result) return { kind: 'conflict', conflict: result.conflict }
       if (await this.write(change, result)) return this.savedOutcome(result)
       await this.load()
@@ -152,7 +152,8 @@ class BoardFile {
 
   /** Returns false when the file is newer than the board of this window. */
   private async write(change: BoardChange, result: NextBoard): Promise<boolean> {
-    const markdown = serializeDashboard(result.systems)
+    const next = { ...this.saved, systems: result.systems }
+    const markdown = serializeDashboard(next)
     try {
       this.revision = await saveDashboard(this.apiBase, markdown, this.revision)
     } catch (error) {
@@ -160,7 +161,7 @@ class BoardFile {
       this.unanswered = { change, markdown, result }
       throw error
     }
-    this.saved = result.systems
+    this.saved = next
     return true
   }
 }

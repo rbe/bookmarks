@@ -13,6 +13,7 @@ function system(partial: Partial<System> & Pick<System, 'id' | 'name'>): System 
     pinned: false,
     fields: {},
     links: [],
+    text: '',
     ...partial,
   }
 }

@@ -51,6 +51,7 @@ describe('bookmark import', () => {
         pinned: false,
         fields: {},
         links: [{ label: 'Web', href: 'https://mail.example.com/web?a=1&b=2', role: '' }],
+        text: '',
       },
     ]
     const result = importBookmarks(parseBookmarks(html), existing)

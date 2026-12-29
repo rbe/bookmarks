@@ -473,6 +473,17 @@
   white-space: pre-line;
 }
 
+.dashboard-ui .other-text h3 {
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.dashboard-ui .other-text pre {
+  max-height: 160px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .dashboard-ui .clear-tag {
   margin-top: 8px;
 }

@@ -30,11 +30,17 @@ function withCurrentId(seen: System): System {
 }
 
 function sameBoard(left: System[], right: System[]): boolean {
-  return serializeDashboard(left) === serializeDashboard(right)
+  const written = (systems: System[]) => serializeDashboard({ header: '', subjects: [], systems })
+  return written(left) === written(right)
 }
 
 function sameSystem(left: System, right: System): boolean {
   return sameBoard([left], [right])
+}
+
+/** The form does not change the text of a system, so a new text in the file is no conflict. */
+function sameFields(left: System, right: System): boolean {
+  return sameSystem({ ...left, text: '' }, { ...right, text: '' })
 }
 
 export function addSystem(system: System): BoardChange {
@@ -49,9 +55,10 @@ export function addSystem(system: System): BoardChange {
 export function editSystem(seen: System, draft: System): BoardChange {
   return (systems) => {
     const before = withCurrentId(seen)
-    const next = withAddedId({ ...draft, id: before.id }, addedIds.get(seen))
     const other = systems.find((item) => item.id === before.id) ?? null
-    if (!other || !(sameSystem(other, before) || sameSystem(other, next))) {
+    const text = (other ?? draft).text
+    const next = withAddedId({ ...draft, id: before.id, text }, addedIds.get(seen))
+    if (!other || !(sameFields(other, before) || sameFields(other, next))) {
       return { conflict: { kind: 'edit', draft: next, other } }
     }
     return { systems: systems.map((item) => (item === other ? next : item)) }

@@ -11,7 +11,8 @@ import { DEMO_MARKER_FILE, NotADemoFolderError } from './demo-folder.mjs'
 
 let demo
 const board = () => path.join(demo, 'orgme', 'dashboard', 'dashboard.md')
-const systems = () => parseDashboard(fs.readFileSync(board(), 'utf8'))
+const savedBoard = () => parseDashboard(fs.readFileSync(board(), 'utf8'))
+const systems = () => savedBoard().systems
 
 beforeEach(() => {
   demo = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-demo-'))
@@ -23,7 +24,7 @@ afterEach(() => fs.rmSync(demo, { recursive: true, force: true }))
 describe('the demo board', () => {
   it('keeps every system and link when the page saves it', () => {
     expect(systems()).toHaveLength(10)
-    expect(parseDashboard(serializeDashboard(systems()))).toEqual(systems())
+    expect(parseDashboard(serializeDashboard(savedBoard()))).toEqual(savedBoard())
   })
 
   it('has pinned systems, several subjects, and a system without a link', () => {
