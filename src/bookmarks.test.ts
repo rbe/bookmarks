@@ -53,7 +53,7 @@ describe('bookmark import', () => {
         links: [{ label: 'Web', href: 'https://mail.example.com/web?a=1&b=2', role: '' }],
       },
     ]
-    const result = importBookmarks(html, existing)
+    const result = importBookmarks(parseBookmarks(html), existing)
     expect(result.added).toBe(2)
     expect(result.skipped).toBe(1)
     expect(result.systems.map((system) => system.id)).toEqual(['mail', 'loose', 'other'])

@@ -7,7 +7,7 @@ type Actions = {
   activeTag: string | null
   showMove: boolean
   onEdit: (system: System) => void
-  onMove: (id: string, direction: -1 | 1) => void
+  onMove: (system: System, direction: -1 | 1) => void
   onTag: (tag: string) => void
 }
 
@@ -70,10 +70,10 @@ function ActionsRow({ system, actions, t }: { system: System; actions: Actions; 
       </button>
       {actions.showMove ? (
         <>
-          <button type="button" aria-label={t.up} onClick={() => actions.onMove(system.id, -1)}>
+          <button type="button" aria-label={t.up} onClick={() => actions.onMove(system, -1)}>
             ↑
           </button>
-          <button type="button" aria-label={t.down} onClick={() => actions.onMove(system.id, 1)}>
+          <button type="button" aria-label={t.down} onClick={() => actions.onMove(system, 1)}>
             ↓
           </button>
         </>

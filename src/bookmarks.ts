@@ -92,15 +92,14 @@ export function parseBookmarks(html: string): System[] {
 }
 
 export function importBookmarks(
-  html: string,
+  bookmarks: System[],
   existing: System[],
-): { systems: System[]; added: number; skipped: number; found: number } {
-  const parsed = parseBookmarks(html)
+): { systems: System[]; added: number; skipped: number } {
   const hrefs = new Set(existing.flatMap((system) => system.links.map((link) => link.href)))
   const systems = existing.slice()
   let added = 0
   let skipped = 0
-  for (const item of parsed) {
+  for (const item of bookmarks) {
     const href = item.links[0]?.href
     if (!href || hrefs.has(href)) {
       skipped += 1
@@ -110,5 +109,5 @@ export function importBookmarks(
     systems.push({ ...item, id: uniqueId(item.name, systems) })
     added += 1
   }
-  return { systems, added, skipped, found: parsed.length }
+  return { systems, added, skipped }
 }

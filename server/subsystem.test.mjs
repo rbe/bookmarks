@@ -145,11 +145,13 @@ describe('dashboard as a subsystem of OrgMe', () => {
       expect(health.status).toBe(200)
       expect(JSON.parse(health.body)).toEqual({ name: 'dashboard', version: '1.2.3', contract: 4 })
 
+      const read = await request(port, pair.cert, { pathname: '/api/dashboard', headers: auth })
+      const { revision } = JSON.parse(read.body)
       const saved = await request(port, pair.cert, {
         method: 'PUT',
         pathname: '/api/dashboard',
         headers: { ...auth, 'content-type': 'application/json' },
-        body: JSON.stringify({ markdown: '# Links\n' }),
+        body: JSON.stringify({ revision, markdown: '# Links\n' }),
       })
       expect(saved.status).toBe(200)
       expect(readFileSync(path.join(folder, 'dashboard.md'), 'utf8')).toBe('# Links\n')

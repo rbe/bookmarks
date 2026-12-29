@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { differences } from './differences'
 import type { Messages } from './i18n'
 import { isFieldKey, sanitizeHref } from './markdown'
 import type { System } from './types'
@@ -33,8 +34,34 @@ function toForm(system: System): FormState {
   }
 }
 
+/** Says what happened to the system outside this window, and what that version holds. */
+function ConflictNotice({ draft, other, t }: { draft: System; other: System | null; t: Messages }) {
+  if (!other) {
+    return (
+      <p className="conflict" role="alert">
+        {t.editDeleted}
+      </p>
+    )
+  }
+  return (
+    <div className="conflict" role="alert">
+      <p>{t.editConflict}</p>
+      <h3>{t.otherVersion}</h3>
+      <dl>
+        {differences(draft, other, t).map((field) => (
+          <div key={field.label}>
+            <dt>{field.label}</dt>
+            <dd>{field.other}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
 export function Editor({
   initial,
+  conflict,
   systems,
   t,
   onSave,
@@ -42,10 +69,12 @@ export function Editor({
   onClose,
 }: {
   initial: System
+  /** Set when `initial` could not be saved. `other` is the version in the file, or null when it is deleted. */
+  conflict?: { other: System | null }
   systems: System[]
   t: Messages
   onSave: (system: System) => void
-  onDelete: (id: string) => void
+  onDelete: () => void
   onClose: () => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -149,6 +178,7 @@ export function Editor({
           {initial.id ? <code>{initial.id}</code> : null}
         </header>
         <div className="dialog-body">
+          {conflict ? <ConflictNotice draft={initial} other={conflict.other} t={t} /> : null}
           <label className="field">
             {t.name}
             <input
@@ -335,7 +365,7 @@ export function Editor({
                   setConfirming(true)
                   return
                 }
-                onDelete(initial.id)
+                onDelete()
               }}
             >
               {confirming ? t.confirmDelete : t.delete}

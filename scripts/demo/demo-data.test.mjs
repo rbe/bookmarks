@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { importBookmarks } from '../../src/bookmarks'
+import { importBookmarks, parseBookmarks } from '../../src/bookmarks'
 import { parseDashboard, serializeDashboard } from '../../src/markdown'
 import { writeDemoData } from './demo-data.mjs'
 import { DEMO_MARKER_FILE, NotADemoFolderError } from './demo-folder.mjs'
@@ -42,7 +42,8 @@ describe('the demo board', () => {
 describe('the bookmark file to import', () => {
   it('brings three new links and one that the board has', () => {
     const html = fs.readFileSync(path.join(demo, 'to-import', 'dashboard', 'lesezeichen.html'), 'utf8')
-    expect(importBookmarks(html, systems())).toMatchObject({ found: 4, added: 3, skipped: 1 })
+    expect(parseBookmarks(html)).toHaveLength(4)
+    expect(importBookmarks(parseBookmarks(html), systems())).toMatchObject({ added: 3, skipped: 1 })
   })
 })
 
