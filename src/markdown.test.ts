@@ -160,6 +160,17 @@ describe('text that the page does not know', () => {
     ])
   })
 
+  it('hides no system between an open comment and an arrow in a note', () => {
+    const board = parseDashboard('## Mail\n<!-- call Anna\n\n## Wiki\n\n## Print\nnote: mail --> print\n')
+    expect(board.systems.map((system) => system.name)).toEqual(['Mail', 'Wiki', 'Print'])
+  })
+
+  it('keeps a value that says nothing or says the opposite, and a field named constructor', () => {
+    const saved = serializeDashboard(parseDashboard('## Mail\npinned: yes\npinned: no\ntags: ,\nconstructor: Acme\n'))
+    expect(saved).toContain('pinned: true\nconstructor: Acme\n\npinned: no\ntags: ,\n')
+    expect(serializeDashboard(parseDashboard(saved))).toBe(saved)
+  })
+
   it('reads a label with brackets or a role sign as it was typed', () => {
     const links = ['a [b]', 'docs role=x', 'a](b'].map((label) => ({ label, href: 'https://a.example/', role: '' }))
     const system = { ...blankSystem(), id: 'a', name: 'A', subject: 'S', links }

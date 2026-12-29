@@ -204,6 +204,7 @@ describe('the board in two windows', () => {
   })
 
   it('adds a system again that the other window deleted, when the owner saves again', async () => {
+    markdown += 'Call Anna first\n'
     const [first, second] = [await BoardWindow.open(), await BoardWindow.open()]
     await first.click('Edit')
     await first.click('Delete')
@@ -212,9 +213,10 @@ describe('the board in two windows', () => {
     expect(markdown).not.toContain('Mail')
     await second.editNote('still needed')
     await second.sees('This system was deleted outside this window')
+    await second.sees('Save writes this text into the file again.')
     await second.save()
     await second.sees('Saved')
-    expect(markdown).toContain('note: still needed')
+    expect(markdown).toContain('note: still needed\n\nCall Anna first\n')
   })
 
   it('does not delete a system that the other window changed', async () => {

@@ -50,6 +50,7 @@ export const messages = {
   fieldHint: 'Extra fields are another way to group. env, customer, site — any name you invent.',
   otherText: 'Other text in the file',
   otherTextHint: 'The page keeps this text. Change it in the file. Delete also removes it.',
+  otherTextAgain: 'Save writes this text into the file again.',
   pinnedLabel: 'Pin to the top',
   noLinks: 'No links',
   emptyTitle: 'A board for the systems you actually use',

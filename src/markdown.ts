@@ -94,6 +94,11 @@ function oneLine(value: string): string {
   return value.replace(/\s+/g, ' ').trim()
 }
 
+/** Reads only a field of the board, so the key `constructor` finds nothing that JavaScript put there. */
+export function fieldValue(system: System, key: string): string {
+  return Object.hasOwn(system.fields, key) ? system.fields[key] : ''
+}
+
 function subjectOf(system: System): string {
   return oneLine(system.subject) || 'General'
 }
@@ -108,7 +113,7 @@ function parseLink(line: string): Link | null {
 }
 
 /** Puts the values of a repeated key into one value, so no line of it gets lost. */
-function joinValues(first: string | undefined, next: string): string {
+function joinValues(first: string, next: string): string {
   if (!first || first === next) return next
   return `${first}; ${next}`
 }
@@ -122,12 +127,16 @@ function applyMeta(system: System, key: string, value: string): boolean {
   } else if (key === 'summary' || key === 'note' || key === 'task') {
     system[key] = joinValues(system[key], value)
   } else if (key === 'tags') {
-    system.tags = parseTags([...system.tags, value].join(','))
+    const tags = parseTags(value)
+    if (tags.length === 0) return false
+    system.tags = parseTags([...system.tags, ...tags].join(','))
   } else if (key === 'pinned') {
     if (!/^(true|yes|1|false|no|0)$/i.test(value)) return false
-    system.pinned = /^(true|yes|1)$/i.test(value)
+    const pinned = /^(true|yes|1)$/i.test(value)
+    if (system.pinned && !pinned) return false
+    system.pinned = pinned
   } else {
-    system.fields[key] = joinValues(system.fields[key], value)
+    system.fields[key] = joinValues(fieldValue(system, key), value)
   }
   return true
 }
@@ -148,6 +157,12 @@ function startsComment(line: string): boolean {
   return line.trimStart().startsWith(COMMENT_START)
 }
 
+/** An arrow inside a line, such as `mail --> print` in a note, ends no comment of an earlier line. */
+function endsComment(line: string): boolean {
+  const text = line.trim()
+  return text.startsWith(COMMENT_END) || text.endsWith(COMMENT_END)
+}
+
 /**
  * Splits the file into lines, and keeps a comment of several lines as one item.
  * A comment starts at the start of a line, so `<!--` inside a note is plain text.
@@ -155,23 +170,35 @@ function startsComment(line: string): boolean {
  */
 function splitItems(markdown: string): string[] {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n')
-  const lastEnd = lines.map((line) => line.includes(COMMENT_END)).lastIndexOf(true)
+  const lastEnd = lines.map((line) => endsComment(line)).lastIndexOf(true)
   const items: string[] = []
   for (let index = 0; index < lines.length; index += 1) {
     const start = index
-    if (startsComment(lines[start])) {
+    if (startsComment(lines[start]) && !lines[start].includes(COMMENT_END)) {
       if (start > lastEnd) lines[start] = `${lines[start].trimEnd()} ${COMMENT_END}`
-      while (!lines[index].includes(COMMENT_END)) index += 1
+      while (!endsComment(lines[index])) index += 1
     }
     items.push(lines.slice(start, index + 1).join('\n'))
   }
   return items
 }
 
-/** Adds an item to the text that the page does not know. One empty line between two items stays. */
-function addText(owner: { text: string }, item: string) {
-  if (!item.trim() && (!owner.text || owner.text.endsWith('\n\n'))) return
-  owner.text += `${item.trim() ? item : ''}\n`
+/** The items that the page does not know, for each system, each subject heading, and the top of the file. */
+class UnknownText {
+  private readonly items = new Map<{ text: string }, string[]>()
+
+  /** One empty line between two items stays. */
+  add(owner: { text: string }, item: string) {
+    const items = this.items.get(owner) ?? []
+    const line = item.trim() ? item : ''
+    if (!line && !items.at(-1)) return
+    items.push(line)
+    this.items.set(owner, items)
+  }
+
+  withText<T extends { text: string }>(owner: T): T {
+    return { ...owner, text: (this.items.get(owner) ?? []).join('\n').trimEnd() }
+  }
 }
 
 function withUniqueIds(systems: System[]): System[] {
@@ -189,12 +216,9 @@ function withUniqueIds(systems: System[]): System[] {
   })
 }
 
-function withTrimmedText<T extends { text: string }>(owner: T): T {
-  return { ...owner, text: owner.text.trimEnd() }
-}
-
 /** Reads the board file. A line that the page does not know stays as text beside the systems. */
 export function parseDashboard(markdown: string): Board {
+  const unknown = new UnknownText()
   const header = { text: '' }
   const subjects = new Map<string, SubjectHeading>()
   const systems: System[] = []
@@ -210,7 +234,7 @@ export function parseDashboard(markdown: string): Board {
   for (const item of splitItems(markdown)) {
     const line = item.trim()
     if (startsComment(item)) {
-      if (line !== HEADER) addText(current ?? subject ?? header, item)
+      if (line !== HEADER) unknown.add(current ?? subject ?? header, item)
     } else if (line.startsWith('# ')) {
       subject = openSubject(oneLine(line.slice(2)))
       current = null
@@ -220,14 +244,14 @@ export function parseDashboard(markdown: string): Board {
       current = emptySystem(line.slice(3).trim(), subject.name)
       systems.push(current)
     } else if (!line || !current || !applyLine(current, line)) {
-      addText(current ?? subject ?? header, item)
+      unknown.add(current ?? subject ?? header, item)
     }
   }
 
   return {
-    header: header.text.trimEnd(),
-    subjects: [...subjects.values()].map(withTrimmedText),
-    systems: withUniqueIds(systems.map(withTrimmedText)),
+    header: unknown.withText(header).text,
+    subjects: [...subjects.values()].map((owner) => unknown.withText(owner)),
+    systems: withUniqueIds(systems.map((owner) => unknown.withText(owner))),
   }
 }
 
@@ -253,7 +277,7 @@ function linkLine(link: Link): string | null {
   const href = sanitizeHref(link.href)
   if (!href) return null
   // `](` ends the label, so a label cannot hold it.
-  const label = oneLine(link.label.replace(/\]+(?=\()/g, '')) || href
+  const label = oneLine(link.label.replace(/\]+\(?/g, (match) => (match.endsWith('(') ? '(' : match))) || href
   const role = link.role.replace(/\s+/g, '')
   return role ? `- [${label}](${href}) role=${role}` : `- [${label}](${href})`
 }
@@ -264,24 +288,35 @@ function systemBlocks(system: System): string[] {
 }
 
 /** The subjects of the systems, and between them each heading without a system that the owner wrote. */
-function subjectOrder({ subjects, systems }: Board): string[] {
-  const order = [...new Set(systems.map(subjectOf))]
-  subjects.forEach(({ name, text, unused }, index) => {
-    if (order.includes(name) || !(text || unused)) return
-    const before = subjects
-      .slice(0, index)
-      .filter((item) => order.includes(item.name))
-      .at(-1)
-    order.splice(before ? order.indexOf(before.name) + 1 : 0, 0, name)
-  })
-  return order
+function subjectOrder(used: string[], subjects: SubjectHeading[]): string[] {
+  const usedNames = new Set(used)
+  const first: string[] = []
+  const followers = new Map(used.map((name): [string, string[]] => [name, []]))
+  let group = first
+  for (const { name, text, unused } of subjects) {
+    if (usedNames.has(name)) group = followers.get(name) ?? first
+    else if (text || unused) group.push(name)
+  }
+  return [...first, ...used.flatMap((name) => [name, ...(followers.get(name) ?? [])])]
 }
 
-export function serializeDashboard(board: Board): string {
-  const blocks = [HEADER, board.header]
-  for (const subject of subjectOrder(board)) {
-    blocks.push(`# ${subject}`, board.subjects.find(({ name }) => name === subject)?.text ?? '')
-    blocks.push(...board.systems.filter((system) => subjectOf(system) === subject).flatMap(systemBlocks))
+function systemsBySubject(systems: System[]): Map<string, System[]> {
+  const grouped = new Map<string, System[]>()
+  for (const system of systems) {
+    const subject = subjectOf(system)
+    const group = grouped.get(subject)
+    if (group) group.push(system)
+    else grouped.set(subject, [system])
+  }
+  return grouped
+}
+
+export function serializeDashboard({ header, subjects, systems }: Board): string {
+  const grouped = systemsBySubject(systems)
+  const texts = new Map(subjects.map(({ name, text }) => [name, text]))
+  const blocks = [HEADER, header]
+  for (const subject of subjectOrder([...grouped.keys()], subjects)) {
+    blocks.push(`# ${subject}`, texts.get(subject) ?? '', ...(grouped.get(subject) ?? []).flatMap(systemBlocks))
   }
   return `${blocks.filter(Boolean).join('\n\n')}\n`
 }

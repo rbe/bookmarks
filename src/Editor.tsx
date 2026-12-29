@@ -353,9 +353,11 @@ export function Editor({
           </datalist>
           {initial.text ? (
             <section className="other-text">
-              <h3>{t.otherText}</h3>
-              <p className="hint">{t.otherTextHint}</p>
-              <pre>{initial.text}</pre>
+              <h3 id={`${formId}-other`}>{t.otherText}</h3>
+              <p className="hint">{creating ? t.otherTextAgain : t.otherTextHint}</p>
+              <pre tabIndex={0} role="region" aria-labelledby={`${formId}-other`}>
+                {initial.text}
+              </pre>
             </section>
           ) : null}
           {error ? <p className="error">{error}</p> : null}

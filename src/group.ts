@@ -1,3 +1,4 @@
+import { fieldValue } from './markdown'
 import type { System } from './types'
 
 export type Group = {
@@ -8,7 +9,7 @@ export type Group = {
 function facet(system: System, groupBy: string): string {
   if (groupBy === 'subject') return system.subject.trim() || 'General'
   if (groupBy === 'task') return system.task.trim()
-  return (system.fields[groupBy] || '').trim()
+  return fieldValue(system, groupBy).trim()
 }
 
 function byAlpha(a: string, b: string): number {
