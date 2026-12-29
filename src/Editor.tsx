@@ -351,6 +351,15 @@ export function Editor({
               <option key={role} value={role} />
             ))}
           </datalist>
+          {initial.text ? (
+            <section className="other-text">
+              <h3 id={`${formId}-other`}>{t.otherText}</h3>
+              <p className="hint">{creating ? t.otherTextAgain : t.otherTextHint}</p>
+              <pre tabIndex={0} role="region" aria-labelledby={`${formId}-other`}>
+                {initial.text}
+              </pre>
+            </section>
+          ) : null}
           {error ? <p className="error">{error}</p> : null}
         </div>
         <footer className="dialog-bar">

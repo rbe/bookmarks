@@ -13,6 +13,7 @@ function system(partial: Partial<System> & Pick<System, 'id' | 'name'>): System 
     pinned: false,
     fields: {},
     links: [],
+    text: '',
     ...partial,
   }
 }
@@ -24,6 +25,11 @@ const systems = [
 ]
 
 describe('grouping', () => {
+  it('groups by a field that has the name of a JavaScript property', () => {
+    const board = [...systems, system({ id: 'd', name: 'Delta', fields: { constructor: 'Acme' } })]
+    expect(groupSystems(board, 'constructor').map((group) => group.key)).toEqual(['Acme', ''])
+  })
+
   it('keeps subject order from the file', () => {
     expect(groupSystems(systems, 'subject').map((group) => group.key)).toEqual(['Mail', 'Development'])
   })

@@ -263,7 +263,7 @@ export function BoardPage({ apiBase }: BoardPageProps) {
               disabled={!systems}
               onClick={() => {
                 if ((systems?.length ?? 0) > 0 && !window.confirm(t.replaceSample)) return
-                if (systems) persist(replaceBoard(systems, parseDashboard(sampleMarkdown)))
+                if (systems) persist(replaceBoard(systems, parseDashboard(sampleMarkdown).systems))
               }}
             >
               {t.sample}

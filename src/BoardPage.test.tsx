@@ -125,6 +125,50 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
+describe('text that the owner wrote into the file by hand', () => {
+  it('stays in the file when the page saves another change', async () => {
+    markdown =
+      '<!-- mine -->\n\n# Ideas\n\n# Office\n\nAsk Anna\n\n## Mail\nid: mail\nCall Anna first\n- [Shell](ssh://mail.example)\n'
+    const page = await BoardWindow.open()
+    await page.add('Wiki')
+    await page.sees('Saved')
+    for (const line of ['<!-- mine -->', '# Ideas', 'Ask Anna', 'Call Anna first', '- [Shell](ssh://mail.example)']) {
+      expect(markdown.split('\n')).toContain(line)
+    }
+  })
+
+  it('shows in the form of its system, and stays when the owner saves the form', async () => {
+    markdown = '# Office\n\n## Mail\nid: mail\nCall Anna first\n'
+    const page = await BoardWindow.open()
+    await page.click('Edit')
+    expect(page.dialog?.querySelector('pre')?.textContent).toBe('Call Anna first')
+    await page.fill('Note', 'new')
+    await page.save()
+    await page.sees('Saved')
+    expect(markdown).toMatch(/note: new\n\nCall Anna first\n$/)
+  })
+
+  it('stays when it came into the file while the form was open', async () => {
+    const page = await BoardWindow.open()
+    await page.click('Edit')
+    changeFile('# Office\n\nAsk Anna\n\n## Mail\nid: mail\nnote: old\nCall Anna first\n')
+    await page.fill('Note', 'new')
+    await page.save()
+    await page.sees('Saved. The board was changed outside this window.')
+    expect(markdown).toContain('# Office\n\nAsk Anna\n\n## Mail\nid: mail\nnote: new\n\nCall Anna first\n')
+  })
+
+  it('hides no system when a note holds a comment sign', async () => {
+    markdown += '\n## Wiki\nid: wiki\n'
+    const page = await BoardWindow.open()
+    await page.editNote('use <!-- here')
+    await page.sees('Saved')
+    await page.click('Reload file')
+    await page.sees('2 systems')
+    await page.sees('use <!-- here')
+  })
+})
+
 describe('the board in two windows', () => {
   it('keeps the systems that both windows added, and says so', async () => {
     const [first, second] = [await BoardWindow.open(), await BoardWindow.open()]
@@ -160,6 +204,7 @@ describe('the board in two windows', () => {
   })
 
   it('adds a system again that the other window deleted, when the owner saves again', async () => {
+    markdown += 'Call Anna first\n'
     const [first, second] = [await BoardWindow.open(), await BoardWindow.open()]
     await first.click('Edit')
     await first.click('Delete')
@@ -168,9 +213,10 @@ describe('the board in two windows', () => {
     expect(markdown).not.toContain('Mail')
     await second.editNote('still needed')
     await second.sees('This system was deleted outside this window')
+    await second.sees('Save writes this text into the file again.')
     await second.save()
     await second.sees('Saved')
-    expect(markdown).toContain('note: still needed')
+    expect(markdown).toContain('note: still needed\n\nCall Anna first\n')
   })
 
   it('does not delete a system that the other window changed', async () => {

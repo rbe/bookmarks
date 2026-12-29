@@ -1,6 +1,10 @@
-import type { Link, System } from './types'
+import type { Board, Link, SubjectHeading, System } from './types'
 
 export const RESERVED_FIELDS = new Set(['id', 'summary', 'note', 'task', 'tags', 'pinned', 'subject', 'name'])
+
+const HEADER = '<!-- local dashboard data; not for git -->'
+const COMMENT_START = '<!--'
+const COMMENT_END = '-->'
 
 const FIELD_KEY = /^[A-Za-z][A-Za-z0-9_-]*$/
 
@@ -52,6 +56,7 @@ export function blankSystem(): System {
     pinned: false,
     fields: {},
     links: [{ label: '', href: '', role: '' }],
+    text: '',
   }
 }
 
@@ -67,6 +72,7 @@ function emptySystem(name: string, subject: string): System {
     pinned: false,
     fields: {},
     links: [],
+    text: '',
   }
 }
 
@@ -84,92 +90,118 @@ function parseTags(value: string): string[] {
   return tags
 }
 
+function oneLine(value: string): string {
+  return value.replace(/\s+/g, ' ').trim()
+}
+
+/** Reads only a field of the board, so the key `constructor` finds nothing that JavaScript put there. */
+export function fieldValue(system: System, key: string): string {
+  return Object.hasOwn(system.fields, key) ? system.fields[key] : ''
+}
+
+function subjectOf(system: System): string {
+  return oneLine(system.subject) || 'General'
+}
+
 function parseLink(line: string): Link | null {
-  if (!line.startsWith('- [')) return null
-  const roleMatch = line.match(/\s+role=(\S+)\s*$/)
-  const role = roleMatch?.[1] ?? ''
-  const body = roleMatch ? line.slice(0, roleMatch.index).trimEnd() : line
-  const open = body.indexOf('](')
-  if (!body.startsWith('- [') || open < 3 || !body.endsWith(')')) return null
-  const label = body.slice(3, open).trim()
-  const href = sanitizeHref(body.slice(open + 2, -1))
+  const open = line.indexOf('](')
+  if (!line.startsWith('- [') || open < 3) return null
+  const target = line.slice(open + 2).match(/^\s*(\S+?)\s*\)(?:\s+role=(\S+))?$/)
+  const href = target && sanitizeHref(target[1])
   if (!href) return null
-  return { label: label || href, href, role }
+  return { label: line.slice(3, open).trim() || href, href, role: target[2] ?? '' }
 }
 
-function applyMeta(system: System, key: string, value: string) {
+/** Puts the values of a repeated key into one value, so no line of it gets lost. */
+function joinValues(first: string, next: string): string {
+  if (!first || first === next) return next
+  return `${first}; ${next}`
+}
+
+/** Returns false when the page has no place for the line. */
+function applyMeta(system: System, key: string, value: string): boolean {
+  if (!value || key === 'subject' || key === 'name') return false
   if (key === 'id') {
+    if (system.id) return false
     system.id = slug(value)
-    return
+  } else if (key === 'summary' || key === 'note' || key === 'task') {
+    system[key] = joinValues(system[key], value)
+  } else if (key === 'tags') {
+    const tags = parseTags(value)
+    if (tags.length === 0) return false
+    system.tags = parseTags([...system.tags, ...tags].join(','))
+  } else if (key === 'pinned') {
+    if (!/^(true|yes|1|false|no|0)$/i.test(value)) return false
+    const pinned = /^(true|yes|1)$/i.test(value)
+    if (system.pinned && !pinned) return false
+    system.pinned = pinned
+  } else {
+    system.fields[key] = joinValues(fieldValue(system, key), value)
   }
-  if (key === 'summary') {
-    system.summary = value
-    return
-  }
-  if (key === 'note') {
-    system.note = value
-    return
-  }
-  if (key === 'task') {
-    system.task = value
-    return
-  }
-  if (key === 'tags') {
-    system.tags = parseTags(value)
-    return
-  }
-  if (key === 'pinned') {
-    system.pinned = /^(true|yes|1)$/i.test(value)
-    return
-  }
-  if (key === 'subject' || key === 'name') return
-  system.fields[key] = value
+  return true
 }
 
-export function parseDashboard(markdown: string): System[] {
-  const systems: System[] = []
-  let subject = 'General'
-  let current: System | null = null
-  let inComment = false
+/** Returns false when the line is neither a link nor a `key: value` that the page knows. */
+function applyLine(system: System, line: string): boolean {
+  const link = parseLink(line)
+  if (link) {
+    system.links.push(link)
+    return true
+  }
+  // `https://example.com` is an address and not the key `https`.
+  const meta = line.match(/^([A-Za-z][A-Za-z0-9_-]*):(?!\/\/)\s*(.*)$/)
+  return meta ? applyMeta(system, meta[1].toLowerCase(), meta[2].trim()) : false
+}
 
-  const flush = () => {
-    if (!current) return
-    systems.push(current)
-    current = null
+function startsComment(line: string): boolean {
+  return line.trimStart().startsWith(COMMENT_START)
+}
+
+/** An arrow inside a line, such as `mail --> print` in a note, ends no comment of an earlier line. */
+function endsComment(line: string): boolean {
+  const text = line.trim()
+  return text.startsWith(COMMENT_END) || text.endsWith(COMMENT_END)
+}
+
+/**
+ * Splits the file into lines, and keeps a comment of several lines as one item.
+ * A comment starts at the start of a line, so `<!--` inside a note is plain text.
+ * A comment without an end gets one, so it hides nothing behind it.
+ */
+function splitItems(markdown: string): string[] {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n')
+  const lastEnd = lines.map((line) => endsComment(line)).lastIndexOf(true)
+  const items: string[] = []
+  for (let index = 0; index < lines.length; index += 1) {
+    const start = index
+    if (startsComment(lines[start]) && !lines[start].includes(COMMENT_END)) {
+      if (start > lastEnd) lines[start] = `${lines[start].trimEnd()} ${COMMENT_END}`
+      while (!endsComment(lines[index])) index += 1
+    }
+    items.push(lines.slice(start, index + 1).join('\n'))
+  }
+  return items
+}
+
+/** The items that the page does not know, for each system, each subject heading, and the top of the file. */
+class UnknownText {
+  private readonly items = new Map<{ text: string }, string[]>()
+
+  /** One empty line between two items stays. */
+  add(owner: { text: string }, item: string) {
+    const items = this.items.get(owner) ?? []
+    const line = item.trim() ? item : ''
+    if (!line && !items.at(-1)) return
+    items.push(line)
+    this.items.set(owner, items)
   }
 
-  for (const raw of markdown.replace(/\r\n/g, '\n').split('\n')) {
-    const line = raw.trim()
-    if (!inComment && line.includes('<!--')) {
-      if (!line.includes('-->')) inComment = true
-      continue
-    }
-    if (inComment) {
-      if (line.includes('-->')) inComment = false
-      continue
-    }
-    if (!line) continue
-    if (line.startsWith('# ')) {
-      flush()
-      subject = line.slice(2).trim() || 'General'
-      continue
-    }
-    if (line.startsWith('## ')) {
-      flush()
-      current = emptySystem(line.slice(3).trim() || 'Untitled', subject)
-      continue
-    }
-    if (!current) continue
-    const link = parseLink(line)
-    if (link) {
-      current.links.push(link)
-      continue
-    }
-    const meta = line.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/)
-    if (meta) applyMeta(current, meta[1].toLowerCase(), meta[2].trim())
+  withText<T extends { text: string }>(owner: T): T {
+    return { ...owner, text: (this.items.get(owner) ?? []).join('\n').trimEnd() }
   }
-  flush()
+}
 
+function withUniqueIds(systems: System[]): System[] {
   const seen = new Set<string>()
   return systems.map((system) => {
     const base = system.id || slug(system.name)
@@ -184,51 +216,107 @@ export function parseDashboard(markdown: string): System[] {
   })
 }
 
-function oneLine(value: string): string {
-  return value.replace(/\s+/g, ' ').trim()
+/** Reads the board file. A line that the page does not know stays as text beside the systems. */
+export function parseDashboard(markdown: string): Board {
+  const unknown = new UnknownText()
+  const header = { text: '' }
+  const subjects = new Map<string, SubjectHeading>()
+  const systems: System[] = []
+  let subject: SubjectHeading | null = null
+  let current: System | null = null
+
+  const openSubject = (name: string): SubjectHeading => {
+    const opened = subjects.get(name) ?? { name, text: '', unused: true }
+    subjects.set(name, opened)
+    return opened
+  }
+
+  for (const item of splitItems(markdown)) {
+    const line = item.trim()
+    if (startsComment(item)) {
+      if (line !== HEADER) unknown.add(current ?? subject ?? header, item)
+    } else if (line.startsWith('# ')) {
+      subject = openSubject(oneLine(line.slice(2)))
+      current = null
+    } else if (line.startsWith('## ')) {
+      subject ??= openSubject('General')
+      subject.unused = false
+      current = emptySystem(line.slice(3).trim(), subject.name)
+      systems.push(current)
+    } else if (!line || !current || !applyLine(current, line)) {
+      unknown.add(current ?? subject ?? header, item)
+    }
+  }
+
+  return {
+    header: unknown.withText(header).text,
+    subjects: [...subjects.values()].map((owner) => unknown.withText(owner)),
+    systems: withUniqueIds(systems.map((owner) => unknown.withText(owner))),
+  }
 }
 
 export function isFieldKey(key: string): boolean {
   return FIELD_KEY.test(key) && !RESERVED_FIELDS.has(key.toLowerCase())
 }
 
-export function serializeDashboard(systems: System[]): string {
-  const lines = ['<!-- local dashboard data; not for git -->', '']
-  const subjects: string[] = []
+function metaLines(system: System): string[] {
+  const lines = [`## ${oneLine(system.name) || 'Untitled'}`, `id: ${system.id || slug(system.name)}`]
+  for (const key of ['summary', 'note', 'task'] as const) {
+    if (system[key].trim()) lines.push(`${key}: ${oneLine(system[key])}`)
+  }
+  if (system.tags.length) lines.push(`tags: ${system.tags.join(', ')}`)
+  if (system.pinned) lines.push('pinned: true')
+  for (const key of Object.keys(system.fields).sort()) {
+    const value = oneLine(system.fields[key] ?? '')
+    if (value && isFieldKey(key)) lines.push(`${key.toLowerCase()}: ${value}`)
+  }
+  return lines
+}
+
+function linkLine(link: Link): string | null {
+  const href = sanitizeHref(link.href)
+  if (!href) return null
+  // `](` ends the label, so a label cannot hold it.
+  const label = oneLine(link.label.replace(/\]+\(?/g, (match) => (match.endsWith('(') ? '(' : match))) || href
+  const role = link.role.replace(/\s+/g, '')
+  return role ? `- [${label}](${href}) role=${role}` : `- [${label}](${href})`
+}
+
+function systemBlocks(system: System): string[] {
+  const links = system.links.map(linkLine).filter((line) => line !== null)
+  return [metaLines(system).join('\n'), links.join('\n'), system.text]
+}
+
+/** The subjects of the systems, and between them each heading without a system that the owner wrote. */
+function subjectOrder(used: string[], subjects: SubjectHeading[]): string[] {
+  const usedNames = new Set(used)
+  const first: string[] = []
+  const followers = new Map(used.map((name): [string, string[]] => [name, []]))
+  let group = first
+  for (const { name, text, unused } of subjects) {
+    if (usedNames.has(name)) group = followers.get(name) ?? first
+    else if (text || unused) group.push(name)
+  }
+  return [...first, ...used.flatMap((name) => [name, ...(followers.get(name) ?? [])])]
+}
+
+function systemsBySubject(systems: System[]): Map<string, System[]> {
+  const grouped = new Map<string, System[]>()
   for (const system of systems) {
-    const subject = system.subject.trim() || 'General'
-    if (!subjects.includes(subject)) subjects.push(subject)
+    const subject = subjectOf(system)
+    const group = grouped.get(subject)
+    if (group) group.push(system)
+    else grouped.set(subject, [system])
   }
-  for (const subject of subjects) {
-    lines.push(`# ${subject}`, '')
-    for (const system of systems) {
-      if ((system.subject.trim() || 'General') !== subject) continue
-      lines.push(`## ${oneLine(system.name) || 'Untitled'}`)
-      lines.push(`id: ${system.id || slug(system.name)}`)
-      if (system.summary.trim()) lines.push(`summary: ${oneLine(system.summary)}`)
-      if (system.note.trim()) lines.push(`note: ${oneLine(system.note)}`)
-      if (system.task.trim()) lines.push(`task: ${oneLine(system.task)}`)
-      if (system.tags.length) lines.push(`tags: ${system.tags.join(', ')}`)
-      if (system.pinned) lines.push('pinned: true')
-      for (const key of Object.keys(system.fields).sort()) {
-        const value = oneLine(system.fields[key] ?? '')
-        if (!value || !isFieldKey(key)) continue
-        lines.push(`${key.toLowerCase()}: ${value}`)
-      }
-      const links = system.links.filter((link) => sanitizeHref(link.href))
-      if (links.length) lines.push('')
-      for (const link of links) {
-        const href = sanitizeHref(link.href)
-        if (!href) continue
-        const label = (link.label || href).replace(/[[\]]/g, '').trim() || href
-        const role = link.role.trim().replace(/\s+/g, '')
-        lines.push(role ? `- [${label}](${href}) role=${role}` : `- [${label}](${href})`)
-      }
-      lines.push('')
-    }
+  return grouped
+}
+
+export function serializeDashboard({ header, subjects, systems }: Board): string {
+  const grouped = systemsBySubject(systems)
+  const texts = new Map(subjects.map(({ name, text }) => [name, text]))
+  const blocks = [HEADER, header]
+  for (const subject of subjectOrder([...grouped.keys()], subjects)) {
+    blocks.push(`# ${subject}`, texts.get(subject) ?? '', ...(grouped.get(subject) ?? []).flatMap(systemBlocks))
   }
-  return `${lines
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trimEnd()}\n`
+  return `${blocks.filter(Boolean).join('\n\n')}\n`
 }
