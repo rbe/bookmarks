@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import sampleMarkdown from '../examples/dashboard.example.md?raw'
-import { loadDashboard, saveDashboard } from './api'
+import { OutdatedServerError } from './api'
 import { groupLabel, SystemCard, SystemFold, SystemRow } from './board'
-import { Editor } from './Editor'
+import { BoardFile, type Outcome } from './boardFile'
 import { importBookmarks } from './bookmarks'
-import { fieldKeys, groupSystems, matches, moveWithinSubject } from './group'
+import { addBookmarks, addSystem, deleteSystem, editSystem, moveSystem, replaceBoard } from './changes'
+import type { BoardChange, Conflict } from './changes'
+import { Editor } from './Editor'
+import { fieldKeys, groupSystems, matches } from './group'
 import { messages } from './i18n'
-import { blankSystem, parseDashboard, serializeDashboard, uniqueId } from './markdown'
+import { blankSystem, parseDashboard } from './markdown'
 import type { System, View } from './types'
 
 const FORMAT = `# Subject
@@ -27,6 +30,33 @@ function useStored(key: string, fallback: string) {
     localStorage.setItem(key, value)
   }, [key, value])
   return [value, setValue] as const
+}
+
+/** A system in the dialog. */
+type OpenSystem = {
+  key: number
+  /** The system as the owner last saw it, or null for a new one. */
+  seen: System | null
+  draft: System
+  conflict?: { other: System | null }
+}
+
+let lastKey = 0
+
+function openSystem(seen: System | null, draft: System, conflict?: OpenSystem['conflict']): OpenSystem {
+  lastKey += 1
+  return { key: lastKey, seen, draft, conflict }
+}
+
+/** The draft that could not be saved, open again on the version that the file holds now. */
+function openConflict({ draft, other }: Extract<Conflict, { kind: 'edit' }>): OpenSystem {
+  return openSystem(other, other ? draft : { ...draft, id: '' }, { other })
+}
+
+function savedMessage({ imported, merged }: Extract<Outcome, { kind: 'saved' }>): string {
+  if (!imported) return merged ? messages.savedMerged : messages.saved
+  const describe = merged ? messages.importedMerged : messages.imported
+  return describe(imported.added, imported.skipped)
 }
 
 export type BoardPageProps = {
@@ -50,14 +80,26 @@ export function BoardPage({ apiBase }: BoardPageProps) {
   const [filePath, setFilePath] = useState('')
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | null>(null)
-  const [editor, setEditor] = useState<System | null>(null)
+  // The dialog shows the first one. A draft that could not be saved waits behind an open one.
+  const [open, setOpen] = useState<OpenSystem[]>([])
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
-  const [loadError, setLoadError] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const saveChain = useRef(Promise.resolve())
   const t = messages
+  const [board] = useState(
+    () =>
+      new BoardFile(
+        apiBase,
+        (shown) => {
+          setFilePath(shown.path)
+          setSystems(shown.systems)
+        },
+        showOutcome,
+      ),
+  )
+  const editor = open.at(0)
   const activeView: View = view === 'list' || view === 'collapse' ? view : 'cards'
 
   useEffect(() => {
@@ -81,7 +123,7 @@ export function BoardPage({ apiBase }: BoardPageProps) {
       }
       if ((event.key === 'n' || event.key === 'N') && !typing && !editor) {
         event.preventDefault()
-        setEditor(blankSystem())
+        openEditor(null, blankSystem())
       }
     }
     window.addEventListener('keydown', onKey)
@@ -90,42 +132,47 @@ export function BoardPage({ apiBase }: BoardPageProps) {
 
   async function reload() {
     try {
-      const file = await loadDashboard(apiBase)
-      setFilePath(file.path)
-      setSystems(parseDashboard(file.markdown))
-      setLoadError(false)
+      await board.reload()
+      setLoadError('')
       setError('')
-    } catch {
-      setLoadError(true)
+    } catch (problem) {
+      setLoadError(problem instanceof OutdatedServerError ? t.outdatedServer : t.loadFailed)
     }
   }
 
-  function persist(next: System[], doneMessage?: string) {
-    setSystems(next)
-    setStatus(t.saving)
-    const markdown = serializeDashboard(next)
-    const finished = doneMessage ?? t.saved
-    saveChain.current = saveChain.current.then(async () => {
-      try {
-        await saveDashboard(apiBase, markdown)
-        setStatus(finished)
-        setError('')
-      } catch {
-        setError(t.saveFailed)
-        setStatus('')
-      }
-    })
+  function showOutcome(outcome: Outcome) {
+    setStatus(outcome.kind === 'saved' ? savedMessage(outcome) : '')
+    if (outcome.kind === 'failed') setError(messages.saveFailed)
+    if (outcome.kind === 'conflict') showConflict(outcome.conflict)
   }
 
-  function saveSystem(system: System) {
-    const current = systems ?? []
-    const index = current.findIndex((item) => item.id === system.id)
-    const subject = system.subject.trim() || 'General'
-    const next = current.slice()
-    if (index >= 0) next[index] = { ...system, subject }
-    else next.push({ ...system, id: uniqueId(system.name, next), subject })
-    setEditor(null)
-    persist(next)
+  function showConflict(conflict: Conflict) {
+    if (conflict.kind === 'edit') enqueue(openConflict(conflict))
+    if (conflict.kind === 'delete') setError(messages.notDeleted(conflict.name))
+    if (conflict.kind === 'replace') setError(messages.notReplaced)
+  }
+
+  function persist(change: BoardChange) {
+    setStatus(t.saving)
+    setError('')
+    void board.change(change)
+  }
+
+  function enqueue(next: OpenSystem) {
+    setOpen((current) => [...current, next])
+  }
+
+  function openEditor(seen: System | null, draft: System) {
+    enqueue(openSystem(seen, draft))
+  }
+
+  function closeEditor() {
+    setOpen((current) => current.slice(1))
+  }
+
+  function saveSystem({ seen }: OpenSystem, draft: System) {
+    closeEditor()
+    persist(seen ? editSystem(seen, draft) : addSystem(draft))
   }
 
   const visible = useMemo(() => (systems ?? []).filter((system) => matches(system, query, tag)), [systems, query, tag])
@@ -139,10 +186,9 @@ export function BoardPage({ apiBase }: BoardPageProps) {
     groupBy: activeGroup,
     activeTag: tag,
     showMove: activeGroup === 'subject',
-    onEdit: (system: System) => setEditor(system),
+    onEdit: (system: System) => openEditor(system, system),
     onMove: (id: string, direction: -1 | 1) => {
-      if (!systems) return
-      persist(moveWithinSubject(systems, id, direction))
+      persist(moveSystem(id, direction))
     },
     onTag: (next: string) => setTag((current) => (current?.toLowerCase() === next.toLowerCase() ? null : next)),
   }
@@ -202,12 +248,17 @@ export function BoardPage({ apiBase }: BoardPageProps) {
               disabled={!systems}
               onClick={() => {
                 if ((systems?.length ?? 0) > 0 && !window.confirm(t.replaceSample)) return
-                persist(parseDashboard(sampleMarkdown))
+                if (systems) persist(replaceBoard(systems, parseDashboard(sampleMarkdown)))
               }}
             >
               {t.sample}
             </button>
-            <button type="button" className="primary" disabled={!systems} onClick={() => setEditor(blankSystem())}>
+            <button
+              type="button"
+              className="primary"
+              disabled={!systems}
+              onClick={() => openEditor(null, blankSystem())}
+            >
               {t.add}
             </button>
             <input
@@ -220,12 +271,11 @@ export function BoardPage({ apiBase }: BoardPageProps) {
                 event.target.value = ''
                 if (!file || !systems) return
                 void file.text().then((html) => {
-                  const result = importBookmarks(html, systems)
-                  if (result.found === 0) {
+                  if (importBookmarks(html, systems).found === 0) {
                     setStatus(t.nothingImported)
                     return
                   }
-                  persist(result.systems, t.imported(result.added, result.skipped))
+                  persist(addBookmarks(html))
                 })
               }}
             />
@@ -235,11 +285,15 @@ export function BoardPage({ apiBase }: BoardPageProps) {
               {tag} ×
             </button>
           ) : null}
-          {status || error ? <p className={error ? 'error inline' : 'status'}>{error || status}</p> : null}
+          {status || error ? (
+            <p className={error ? 'error inline' : 'status'} role={error ? 'alert' : 'status'}>
+              {error || status}
+            </p>
+          ) : null}
         </div>
       </header>
       <main className="wrap board">
-        {loadError && !systems ? <p className="empty">{t.loadFailed}</p> : null}
+        {loadError && !systems ? <p className="empty">{loadError}</p> : null}
         {systems && systems.length === 0 ? (
           <section className="empty">
             <h2>{t.emptyTitle}</h2>
@@ -304,15 +358,17 @@ export function BoardPage({ apiBase }: BoardPageProps) {
       </footer>
       {editor && systems ? (
         <Editor
-          initial={editor}
+          key={editor.key}
+          initial={editor.draft}
+          conflict={editor.conflict}
           systems={systems}
           t={t}
-          onSave={saveSystem}
-          onDelete={(id) => {
-            setEditor(null)
-            persist((systems ?? []).filter((system) => system.id !== id))
+          onSave={(draft) => saveSystem(editor, draft)}
+          onDelete={() => {
+            closeEditor()
+            if (editor.seen) persist(deleteSystem(editor.seen))
           }}
-          onClose={() => setEditor(null)}
+          onClose={closeEditor}
         />
       ) : null}
     </div>

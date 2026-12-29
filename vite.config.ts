@@ -27,7 +27,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: [
-      'src/**/*.test.ts',
+      'src/**/*.test.{ts,tsx}',
       'scripts/**/*.test.mjs',
       'server/**/*.test.mjs',
       'shared/**/*.test.ts',

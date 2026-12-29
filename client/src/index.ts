@@ -9,6 +9,7 @@ export type DashboardSaved = components['schemas']['DashboardSaved']
 export type DashboardProblem =
   | components['schemas']['ReadFailed']
   | components['schemas']['WriteFailed']
+  | components['schemas']['WriteConflict']
   | components['schemas']['SaveFailed']
   | components['schemas']['MethodNotAllowed']
 
@@ -26,7 +27,8 @@ export class DashboardClientError extends Error {
 
 export type DashboardClient = {
   getDashboard(): Promise<DashboardFile>
-  putDashboard(markdown: string): Promise<DashboardSaved>
+  /** Rejects with a DashboardClientError of status 409 when the board changed since `revision`. */
+  putDashboard(markdown: string, revision: string): Promise<DashboardSaved>
 }
 
 function headerRecord(headers: RequestInit['headers']) {
@@ -113,8 +115,8 @@ export function createDashboardClient(options: {
     getDashboard() {
       return call(fetchImpl, baseUrl, 'GET') as Promise<DashboardFile>
     },
-    async putDashboard(markdown: string) {
-      const payload: DashboardWrite = { markdown }
+    async putDashboard(markdown: string, revision: string) {
+      const payload: DashboardWrite = { revision, markdown }
       const problem = validateRequest('PUT', payload)
       if (problem) throw new Error(`Request does not match the OpenAPI spec: ${problem}`)
       return call(fetchImpl, baseUrl, 'PUT', payload) as Promise<DashboardSaved>

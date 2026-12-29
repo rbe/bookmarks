@@ -21,11 +21,11 @@ describe('UI package of the dashboard', () => {
     expect(dashboardUrl('')).toBe('/api/dashboard')
     expect(dashboardUrl('/api/subsystems/dashboard/')).toBe('/api/subsystems/dashboard/api/dashboard')
     const fetchMock = vi.fn<(input: string) => Promise<Response>>(
-      async () => new Response(JSON.stringify({ path: '/data/dashboard.md', markdown: '' })),
+      async () => new Response(JSON.stringify({ path: '/data/dashboard.md', revision: '0a', markdown: '' })),
     )
     vi.stubGlobal('fetch', fetchMock)
     await loadDashboard('/api/subsystems/dashboard')
-    await saveDashboard('/api/subsystems/dashboard', '# Links\n')
+    await saveDashboard('/api/subsystems/dashboard', '# Links\n', '0a')
     expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
       '/api/subsystems/dashboard/api/dashboard',
       '/api/subsystems/dashboard/api/dashboard',

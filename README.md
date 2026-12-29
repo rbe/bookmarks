@@ -41,12 +41,12 @@ dashboard --port 4173 --file data/dashboard.md
 
 ## HTTP API
 
-`GET` and `PUT /api/dashboard` read and replace the board file. The contract is [shared/openapi.json](shared/openapi.json). Generated types are [shared/schema.ts](shared/schema.ts). The API has no authentication. The server listens on 127.0.0.1 unless `--host` is set. The Podman server uses a self-signed certificate; pass that PEM as `ca` when calling it from Node.
+`GET` and `PUT /api/dashboard` read and replace the board file. `GET` answers the `revision` of the file, and `PUT` must send it back. When the file changed in the meantime, `PUT` answers `409` and saves nothing. The contract is [shared/openapi.json](shared/openapi.json). Generated types are [shared/schema.ts](shared/schema.ts). The API has no authentication. The server listens on 127.0.0.1 unless `--host` is set. The Podman server uses a self-signed certificate; pass that PEM as `ca` when calling it from Node.
 
 After the first `client-v*` release, another repository depends on the client with:
 
 ```json
-"@rbe/dashboard-client": "1.0.0"
+"@rbe/dashboard-client": "2.0.0"
 ```
 
 GitHub Packages needs this in the consuming project's `.npmrc`:
@@ -54,6 +54,10 @@ GitHub Packages needs this in the consuming project's `.npmrc`:
 ```
 @rbe:registry=https://npm.pkg.github.com
 ```
+
+## Two windows
+
+The board can be open in two windows, or in OrgMe and in an editor. A window that saves on an older board first takes over the changes of the other one, and says so. If both changed the same system, the form opens again and shows the other version. Save replaces that version, and Cancel keeps it.
 
 ## Podman
 

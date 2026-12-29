@@ -439,6 +439,40 @@
   color: var(--danger);
 }
 
+.dashboard-ui .conflict {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.dashboard-ui .conflict p,
+.dashboard-ui .conflict dl {
+  margin: 0;
+}
+
+.dashboard-ui .conflict h3 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+
+.dashboard-ui .conflict dl > div {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 8px;
+}
+
+.dashboard-ui .conflict dt {
+  color: var(--muted);
+}
+
+.dashboard-ui .conflict dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .dashboard-ui .clear-tag {
   margin-top: 8px;
 }

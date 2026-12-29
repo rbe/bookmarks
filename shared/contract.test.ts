@@ -87,10 +87,12 @@ describe('dashboard contract', () => {
     expect(Object.keys(spec.paths)).toEqual(['/health', '/api/dashboard'])
     expect(Object.keys(spec.paths['/api/dashboard']).sort()).toEqual(['get', 'put'])
     expect(validateRequest('GET', undefined)).toBeNull()
-    expect(validateRequest('PUT', { markdown: '# Board\n' })).toBeNull()
-    expect(validateRequest('PUT', { markdown: 'x'.repeat(1_000_001) })).toMatch(/too long/)
-    expect(validateResponse('GET', 200, { path: '/board.md', markdown: '' })).toBeNull()
-    expect(validateResponse('PUT', 200, { ok: true })).toBeNull()
+    expect(validateRequest('PUT', { revision: '0a', markdown: '# Board\n' })).toBeNull()
+    expect(validateRequest('PUT', { markdown: '# Board\n' })).toMatch(/missing revision/)
+    expect(validateRequest('PUT', { revision: '0a', markdown: 'x'.repeat(1_000_001) })).toMatch(/too long/)
+    expect(validateResponse('GET', 200, { path: '/board.md', revision: '0a', markdown: '' })).toBeNull()
+    expect(validateResponse('PUT', 200, { ok: true, revision: '0a' })).toBeNull()
+    expect(validateResponse('PUT', 409, { error: 'conflict' })).toBeNull()
     expect(validateResponse('POST', 405, { error: 'method' })).toBeNull()
   })
 
@@ -119,10 +121,14 @@ describe('dashboard contract', () => {
       expect(JSON.parse(invalid.body)).toEqual({ error: 'invalid-json' })
 
       const extra = response()
-      handleDashboardApi(put(JSON.stringify({ markdown: '# Extra\n', note: 'kept' })), extra, store)
+      handleDashboardApi(
+        put(JSON.stringify({ revision: JSON.parse(read.body).revision, markdown: '# Extra\n', note: 'kept' })),
+        extra,
+        store,
+      )
       await finish(extra)
       expect(extra.statusCode).toBe(200)
-      expect(JSON.parse(extra.body)).toEqual({ ok: true })
+      expect(JSON.parse(extra.body)).toEqual({ ok: true, revision: expect.any(String) })
 
       const denied = response()
       handleDashboardApi({ method: 'POST' }, denied, store)
@@ -143,7 +149,14 @@ describe('dashboard contract', () => {
         const loaded = await client.getDashboard()
         expect(loaded.path).toBe(file)
         expect(loaded.markdown).toContain('# Extra')
-        expect(await client.putDashboard('# Reise\n')).toEqual({ ok: true })
+        expect(await client.putDashboard('# Reise\n', loaded.revision)).toEqual({
+          ok: true,
+          revision: expect.any(String),
+        })
+        await expect(client.putDashboard('# Older\n', loaded.revision)).rejects.toMatchObject({
+          status: 409,
+          body: { error: 'conflict' },
+        })
         expect((await client.getDashboard()).markdown).toContain('# Reise')
       } finally {
         await new Promise((resolve) => server.close(() => resolve(undefined)))

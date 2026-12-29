@@ -11,23 +11,25 @@ function jsonResponse(status: number, body: unknown) {
 
 describe('dashboard client', () => {
   it('validates the request before sending and the reply after it arrives', async () => {
-    const fetch = vi.fn(async () => jsonResponse(200, { ok: true }))
+    const fetch = vi.fn(async () => jsonResponse(200, { ok: true, revision: '0b' }))
     const client = createDashboardClient({ baseUrl: 'https://board.example', fetch })
-    await expect(client.putDashboard('x'.repeat(1_000_001))).rejects.toThrow(/OpenAPI spec/)
+    await expect(client.putDashboard('x'.repeat(1_000_001), '0a')).rejects.toThrow(/OpenAPI spec/)
     expect(fetch).not.toHaveBeenCalled()
 
-    fetch.mockResolvedValueOnce(jsonResponse(200, { path: '/board.md', markdown: '# Hi\n', extra: true }))
+    fetch.mockResolvedValueOnce(
+      jsonResponse(200, { path: '/board.md', revision: '0a', markdown: '# Hi\n', extra: true }),
+    )
     await expect(client.getDashboard()).rejects.toThrow(/OpenAPI spec/)
 
     fetch.mockResolvedValueOnce(jsonResponse(400, { error: 'invalid-markdown' }))
-    await expect(client.putDashboard('# Hi\n')).rejects.toBeInstanceOf(DashboardClientError)
+    await expect(client.putDashboard('# Hi\n', '0a')).rejects.toBeInstanceOf(DashboardClientError)
 
-    fetch.mockResolvedValueOnce(jsonResponse(200, { ok: true }))
-    await expect(client.putDashboard('# Hi\n')).resolves.toEqual({ ok: true })
+    fetch.mockResolvedValueOnce(jsonResponse(200, { ok: true, revision: '0b' }))
+    await expect(client.putDashboard('# Hi\n', '0a')).resolves.toEqual({ ok: true, revision: '0b' })
     expect(fetch).toHaveBeenCalledWith('https://board.example/api/dashboard', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ markdown: '# Hi\n' }),
+      body: JSON.stringify({ revision: '0a', markdown: '# Hi\n' }),
     })
   })
 

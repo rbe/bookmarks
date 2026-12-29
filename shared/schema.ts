@@ -30,7 +30,7 @@ export interface paths {
         };
         /** Read the board file */
         get: operations["getDashboard"];
-        /** Replace the board file */
+        /** Replace the board file, when it still has the revision that the caller read */
         put: operations["putDashboard"];
         post?: never;
         delete?: never;
@@ -45,14 +45,20 @@ export interface components {
     schemas: {
         DashboardFile: {
             path: string;
+            /** @description Names this content of the file. It changes with each change of the file, also one by hand. */
+            revision: string;
             markdown: string;
         };
         DashboardWrite: {
+            /** @description The revision of the board that the caller read and changed. */
+            revision: string;
             markdown: string;
         };
         DashboardSaved: {
             /** @enum {boolean} */
             ok: true;
+            /** @description The revision of the saved board. */
+            revision: string;
         };
         ReadFailed: {
             /** @enum {string} */
@@ -64,7 +70,11 @@ export interface components {
         };
         WriteFailed: {
             /** @enum {string} */
-            error: "invalid-json" | "invalid-markdown" | "invalid-body";
+            error: "invalid-json" | "invalid-markdown" | "invalid-revision" | "invalid-body";
+        };
+        WriteConflict: {
+            /** @enum {string} */
+            error: "conflict";
         };
         MethodNotAllowed: {
             /** @enum {string} */
@@ -129,7 +139,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The board markdown and the file path on the server. */
+            /** @description The board markdown, its revision, and the file path on the server. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -181,7 +191,7 @@ export interface operations {
                     "application/json": components["schemas"]["DashboardSaved"];
                 };
             };
-            /** @description The body was not JSON, was too large to read, or was not markdown the server can store. */
+            /** @description The body was not JSON, was too large to read, named no revision, or was not markdown the server can store. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -198,6 +208,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description The file changed since the revision, and the server saved nothing. Read the board again and make the change on it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WriteConflict"];
                 };
             };
             /** @description The board file could not be saved. */
