@@ -15,7 +15,7 @@ export const messages = {
   reload: 'Reload file',
   saved: 'Saved',
   saving: 'Saving…',
-  saveFailed: 'Could not save the local file.',
+  saveFailed: 'Could not save the local file. The next change saves this one too. Reload file drops it.',
   savedMerged: 'Saved. The board was changed outside this window. It now shows those changes too.',
   importedMerged: (added: number, skipped: number) =>
     `Imported ${added}. Skipped ${skipped} already on the board. The board was changed outside this window. It now shows those changes too.`,
@@ -28,7 +28,7 @@ export const messages = {
   editDeleted:
     'This system was deleted outside this window while you edited it. The form holds your version. Save adds it again. Cancel leaves it deleted.',
   otherVersion: 'The other version',
-  outdatedServer: 'The dashboard server is older than this page. Build its image again and restart it.',
+  outdatedServer: 'The dashboard server is older than this page. Update it and start it again.',
   loadFailed: 'Could not read the local file. Start the app with make dev or make run so it can write locally.',
   pinned: 'Pinned',
   edit: 'Edit',

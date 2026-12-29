@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // id: ADR-0001
 import { describe, expect, it } from 'vitest'
+import { parseBookmarks } from './bookmarks'
 import { addBookmarks, addSystem, editSystem, moveSystem } from './changes'
 import { blankSystem } from './markdown'
 import type { System } from './types'
@@ -22,16 +23,16 @@ describe('a change made again on a newer board', () => {
 
   it('moves a system among the systems of the newer board, and ignores a deleted one', () => {
     const board = [system('Mail'), system('Wiki'), system('Calendar')]
-    expect(moveSystem('calendar', -1)(board)).toMatchObject({
+    expect(moveSystem(system('Calendar'), -1)(board)).toMatchObject({
       systems: [{ id: 'mail' }, { id: 'calendar' }, { id: 'wiki' }],
     })
-    expect(moveSystem('gone', 1)(board)).toEqual({ systems: board })
+    expect(moveSystem(system('Gone'), 1)(board)).toEqual({ systems: board })
   })
 
   it('imports only the bookmarks that the newer board lacks', () => {
     const html = '<dl><dt><a href="https://a.example/">A</a></dt><dt><a href="https://b.example/">B</a></dt></dl>'
     const other = system('Other', { links: [{ label: 'A', href: 'https://a.example/', role: '' }] })
-    expect(addBookmarks(html)([other])).toMatchObject({
+    expect(addBookmarks(parseBookmarks(html))([other])).toMatchObject({
       systems: [{ id: 'other' }, { id: 'b' }],
       imported: { added: 1, skipped: 1 },
     })

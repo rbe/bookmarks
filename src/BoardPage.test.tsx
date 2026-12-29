@@ -9,6 +9,7 @@ import { BoardPage } from './BoardPage'
 let markdown: string
 let revision: number
 let saveFails: boolean
+let windows = 0
 let roots: Root[]
 
 function changeFile(next: string) {
@@ -29,13 +30,27 @@ async function answer(_url: string, init?: RequestInit): Promise<Response> {
 class BoardWindow {
   readonly page = document.body.appendChild(document.createElement('div'))
 
+  // The page keeps one board file for each apiBase, so an own apiBase makes an own window.
+  private readonly apiBase = `/window-${(windows += 1)}`
+  private root: Root | null = null
+
   static async open(): Promise<BoardWindow> {
     const opened = new BoardWindow()
-    const root = createRoot(opened.page)
-    roots.push(root)
-    await act(async () => root.render(<BoardPage apiBase="" />))
+    await opened.enter()
     await opened.sees('Local file')
     return opened
+  }
+
+  async enter() {
+    const root = createRoot(this.page)
+    this.root = root
+    roots.push(root)
+    await act(async () => root.render(<BoardPage apiBase={this.apiBase} />))
+  }
+
+  /** Opens another page of the app in the same window. */
+  async leave() {
+    await act(async () => this.root?.unmount())
   }
 
   async sees(text: string) {
@@ -83,6 +98,10 @@ class BoardWindow {
     await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
   }
 
+  get message() {
+    return this.page.querySelector('.status, .error.inline')?.textContent
+  }
+
   get dialog() {
     return this.page.querySelector('dialog')
   }
@@ -91,6 +110,7 @@ class BoardWindow {
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('fetch', vi.fn(answer))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
   markdown = '# Office\n\n## Mail\nid: mail\nnote: old\n'
   revision = 1
   saveFails = false
@@ -102,6 +122,7 @@ afterEach(async () => {
   document.body.replaceChildren()
   localStorage.clear()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('the board in two windows', () => {
@@ -123,6 +144,7 @@ describe('the board in two windows', () => {
     expect(markdown).toContain('note: from the first')
     await second.click('Cancel')
     expect(second.dialog).toBeNull()
+    expect(document.activeElement).toBe(second.page.querySelector('.search input'))
     await second.sees('from the first')
     expect(markdown).toContain('note: from the first')
   })
@@ -217,8 +239,123 @@ describe('the board in one window', () => {
     vi.stubGlobal('fetch', async () => Response.json({ path: '/board.md', markdown }))
     const page = document.body.appendChild(document.createElement('div'))
     roots.push(createRoot(page))
-    await act(async () => roots[0].render(<BoardPage apiBase="" />))
+    await act(async () => roots[0].render(<BoardPage apiBase="/old-server" />))
     expect(page.textContent).toContain('The dashboard server is older than this page.')
     expect(page.textContent).not.toContain('Mail')
+  })
+})
+
+/** Holds each save until the test lets it go. */
+function holdSaves() {
+  const held: (() => void)[] = []
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (init?.method === 'PUT') await new Promise<void>((resolve) => held.push(resolve))
+    return answer(url, init)
+  })
+  return async () => {
+    await act(async () => vi.waitFor(() => expect(held.length).toBeGreaterThan(0)))
+    await act(async () => held.shift()?.())
+  }
+}
+
+describe('a save that is slow or fails', () => {
+  it('keeps a change that is being saved when the owner reloads the file', async () => {
+    const board = await BoardWindow.open()
+    const letSaveGo = holdSaves()
+    saveFails = true
+    await board.add('Wiki')
+    await board.click('Reload file')
+    await letSaveGo()
+    await board.sees('Could not save the local file.')
+    await board.sees('Wiki')
+  })
+
+  it('drops a failed change when the owner reloads the file', async () => {
+    const board = await BoardWindow.open()
+    saveFails = true
+    await board.add('Wiki')
+    await board.sees('Could not save the local file.')
+    await board.click('Reload file')
+    await act(async () => vi.waitFor(() => expect(board.page.textContent).not.toContain('Wiki')))
+    expect(board.message).toBeUndefined()
+  })
+
+  it('takes the message about a failed save away when the change is saved', async () => {
+    const board = await BoardWindow.open()
+    const letSaveGo = holdSaves()
+    saveFails = true
+    await board.add('Wiki')
+    await board.add('Calendar')
+    await letSaveGo()
+    await board.sees('Could not save the local file.')
+    saveFails = false
+    await letSaveGo()
+    await letSaveGo()
+    await act(async () => vi.waitFor(() => expect(board.message).toBe('Saved')))
+    expect(markdown).toMatch(/## Wiki[^]*## Calendar/)
+  })
+
+  it('names the changes from outside after the last of two quick changes', async () => {
+    const [first, second] = [await BoardWindow.open(), await BoardWindow.open()]
+    await first.add('Wiki')
+    const letSaveGo = holdSaves()
+    await second.add('Calendar')
+    await second.add('Docs')
+    for (let save = 0; save < 3; save += 1) await letSaveGo()
+    await act(async () => vi.waitFor(() => expect(markdown).toContain('## Docs')))
+    expect(second.message).toContain('The board was changed outside this window.')
+  })
+
+  it('adds a system once when the answer to the save got lost', async () => {
+    const board = await BoardWindow.open()
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const response = await answer(url, init)
+      if (init?.method === 'PUT') throw new TypeError('connection lost')
+      return response
+    })
+    await board.add('Wiki')
+    await board.sees('Could not save the local file.')
+    vi.stubGlobal('fetch', answer)
+    await board.add('Calendar')
+    await act(async () => vi.waitFor(() => expect(board.message).toBe('Saved')))
+    expect(markdown.match(/## Wiki/g)).toHaveLength(1)
+    expect(markdown).toContain('## Calendar')
+  })
+
+  it('changes its own system and not the one of the other window that took the id', async () => {
+    markdown = ''
+    const [first, second] = [await BoardWindow.open(), await BoardWindow.open()]
+    saveFails = true
+    await second.add('Wiki')
+    await second.sees('Could not save the local file.')
+    saveFails = false
+    await first.add('Wiki')
+    await first.add('Calendar')
+    await second.click('Edit')
+    await second.fill('Note', 'of the second')
+    await second.save()
+    await second.sees('Saved')
+    expect(markdown).toMatch(/id: wiki\n\n[^]*id: wiki-2\nnote: of the second/)
+  })
+
+  it('shows a conflict to the owner who left the page during the save', async () => {
+    const [first, second] = [await BoardWindow.open(), await BoardWindow.open()]
+    await first.editNote('from the first')
+    const letSaveGo = holdSaves()
+    await second.editNote('from the second')
+    await second.leave()
+    await letSaveGo()
+    await second.enter()
+    await second.sees('This system was changed outside this window while you edited it.')
+  })
+
+  it('shows a failed change again to the owner who left the page', async () => {
+    const board = await BoardWindow.open()
+    saveFails = true
+    await board.add('Wiki')
+    await board.leave()
+    await board.enter()
+    await board.sees('Could not save the local file.')
+    await board.sees('Wiki')
   })
 })

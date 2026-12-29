@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import sampleMarkdown from '../examples/dashboard.example.md?raw'
 import { OutdatedServerError } from './api'
 import { groupLabel, SystemCard, SystemFold, SystemRow } from './board'
-import { BoardFile, type Outcome } from './boardFile'
-import { importBookmarks } from './bookmarks'
+import { boardFileOf, type Outcome } from './boardFile'
+import { parseBookmarks } from './bookmarks'
 import { addBookmarks, addSystem, deleteSystem, editSystem, moveSystem, replaceBoard } from './changes'
 import type { BoardChange, Conflict } from './changes'
 import { Editor } from './Editor'
@@ -84,22 +84,16 @@ export function BoardPage({ apiBase }: BoardPageProps) {
   const [open, setOpen] = useState<OpenSystem[]>([])
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
+  // Why a change was not made. It stays until the next change, also when a waiting change is saved.
+  const [refusal, setRefusal] = useState('')
   const [loadError, setLoadError] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const conflictClosed = useRef(false)
   const t = messages
-  const [board] = useState(
-    () =>
-      new BoardFile(
-        apiBase,
-        (shown) => {
-          setFilePath(shown.path)
-          setSystems(shown.systems)
-        },
-        showOutcome,
-      ),
-  )
+  const board = boardFileOf(apiBase)
   const editor = open.at(0)
+  const problem = [error, refusal].filter(Boolean).join(' ')
   const activeView: View = view === 'list' || view === 'collapse' ? view : 'cards'
 
   useEffect(() => {
@@ -107,9 +101,24 @@ export function BoardPage({ apiBase }: BoardPageProps) {
   }, [closed])
 
   useEffect(() => {
-    void reload()
+    const disconnect = board.connect({
+      show: (shown) => {
+        setFilePath(shown.path)
+        setSystems(shown.systems)
+      },
+      report: showOutcome,
+    })
     // The file is only read once at startup. Reload is explicit after that.
-  }, [])
+    void showLoad(board.open())
+    return disconnect
+  }, [board])
+
+  useEffect(() => {
+    // The page opened the dialog of a conflict, so no control gets the focus back.
+    if (editor || !conflictClosed.current) return
+    conflictClosed.current = false
+    searchRef.current?.focus()
+  }, [editor])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -123,38 +132,43 @@ export function BoardPage({ apiBase }: BoardPageProps) {
       }
       if ((event.key === 'n' || event.key === 'N') && !typing && !editor) {
         event.preventDefault()
-        openEditor(null, blankSystem())
+        setOpen([openSystem(null, blankSystem())])
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [editor])
 
-  async function reload() {
+  function reload() {
+    setError('')
+    setRefusal('')
+    void showLoad(board.reload())
+  }
+
+  async function showLoad(loaded: Promise<void>) {
     try {
-      await board.reload()
+      await loaded
       setLoadError('')
-      setError('')
     } catch (problem) {
-      setLoadError(problem instanceof OutdatedServerError ? t.outdatedServer : t.loadFailed)
+      setLoadError(problem instanceof OutdatedServerError ? messages.outdatedServer : messages.loadFailed)
     }
   }
 
   function showOutcome(outcome: Outcome) {
     setStatus(outcome.kind === 'saved' ? savedMessage(outcome) : '')
-    if (outcome.kind === 'failed') setError(messages.saveFailed)
+    setError(outcome.kind === 'failed' ? messages.saveFailed : '')
     if (outcome.kind === 'conflict') showConflict(outcome.conflict)
   }
 
   function showConflict(conflict: Conflict) {
     if (conflict.kind === 'edit') enqueue(openConflict(conflict))
-    if (conflict.kind === 'delete') setError(messages.notDeleted(conflict.name))
-    if (conflict.kind === 'replace') setError(messages.notReplaced)
+    if (conflict.kind === 'delete') setRefusal(messages.notDeleted(conflict.name))
+    if (conflict.kind === 'replace') setRefusal(messages.notReplaced)
   }
 
   function persist(change: BoardChange) {
     setStatus(t.saving)
-    setError('')
+    setRefusal('')
     void board.change(change)
   }
 
@@ -167,6 +181,7 @@ export function BoardPage({ apiBase }: BoardPageProps) {
   }
 
   function closeEditor() {
+    conflictClosed.current = Boolean(editor?.conflict)
     setOpen((current) => current.slice(1))
   }
 
@@ -187,8 +202,8 @@ export function BoardPage({ apiBase }: BoardPageProps) {
     activeTag: tag,
     showMove: activeGroup === 'subject',
     onEdit: (system: System) => openEditor(system, system),
-    onMove: (id: string, direction: -1 | 1) => {
-      persist(moveSystem(id, direction))
+    onMove: (system: System, direction: -1 | 1) => {
+      persist(moveSystem(system, direction))
     },
     onTag: (next: string) => setTag((current) => (current?.toLowerCase() === next.toLowerCase() ? null : next)),
   }
@@ -271,11 +286,12 @@ export function BoardPage({ apiBase }: BoardPageProps) {
                 event.target.value = ''
                 if (!file || !systems) return
                 void file.text().then((html) => {
-                  if (importBookmarks(html, systems).found === 0) {
+                  const bookmarks = parseBookmarks(html)
+                  if (bookmarks.length === 0) {
                     setStatus(t.nothingImported)
                     return
                   }
-                  persist(addBookmarks(html))
+                  persist(addBookmarks(bookmarks))
                 })
               }}
             />
@@ -285,9 +301,9 @@ export function BoardPage({ apiBase }: BoardPageProps) {
               {tag} ×
             </button>
           ) : null}
-          {status || error ? (
-            <p className={error ? 'error inline' : 'status'} role={error ? 'alert' : 'status'}>
-              {error || status}
+          {status || problem ? (
+            <p className={problem ? 'error inline' : 'status'} role={problem ? 'alert' : 'status'}>
+              {problem || status}
             </p>
           ) : null}
         </div>
@@ -347,7 +363,7 @@ export function BoardPage({ apiBase }: BoardPageProps) {
         <p className="muted">{t.gitignored}</p>
         <div className="muted hand">
           {t.handEdit}{' '}
-          <button type="button" className="text" onClick={() => void reload()}>
+          <button type="button" className="text" onClick={reload}>
             {t.reload}
           </button>
         </div>
