@@ -41,7 +41,7 @@ dashboard --port 4173 --file data/dashboard.md
 
 ## HTTP API
 
-`GET` and `PUT /api/dashboard` read and replace the board file. `GET` answers the `revision` of the file, and `PUT` must send it back. When the file changed in the meantime, `PUT` answers `409` and saves nothing. The contract is [shared/openapi.json](shared/openapi.json). Generated types are [shared/schema.ts](shared/schema.ts). The API has no authentication. The server listens on 127.0.0.1 unless `--host` is set. The Podman server uses a self-signed certificate; pass that PEM as `ca` when calling it from Node.
+`GET` and `PUT /api/dashboard` read and replace the board file. `GET` answers the `revision` of the file, and `PUT` must send it back. When the file changed in the meantime, `PUT` answers `409` and saves nothing. The routes below `/api/dashboard/systems` list, add, change, and delete one system. The contract is [shared/openapi.json](shared/openapi.json). Generated types are [shared/schema.ts](shared/schema.ts). The API has no authentication. The server listens on 127.0.0.1 unless `--host` is set. The Podman server uses a self-signed certificate; pass that PEM as `ca` when calling it from Node.
 
 After the first `client-v*` release, another repository depends on the client with:
 
@@ -62,6 +62,10 @@ The board can be open in two windows, or in OrgMe and in an editor. A window tha
 ## Text by hand
 
 You can write your own lines and `<!-- comments -->` into the board file. The page keeps them when it saves. The form of a system shows the lines of that system under "Other text in the file". The page writes them after the links of the system. If you delete the system, its lines go too.
+
+## The assistant of OrgMe
+
+Inside OrgMe, the assistant can list, add, change, and delete systems of the board. This works only after you turn on the switch „Werkzeuge von dashboard“ in OrgMe under Einstellungen. The text beside the switch names the AI that receives the data. An open board takes over such a change with its next save.
 
 ## Podman
 

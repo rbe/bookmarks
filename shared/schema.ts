@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tools for the assistant of OrgMe (rule 17 of the contract) */
+        get: operations["getTools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dashboard": {
         parameters: {
             query?: never;
@@ -34,6 +51,42 @@ export interface paths {
         put: operations["putDashboard"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard/systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The systems of the board in the order of the file */
+        get: operations["listSystems"];
+        put?: never;
+        /** Add one system to the board */
+        post: operations["addSystem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard/systems/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the given fields of one system */
+        put: operations["changeSystem"];
+        post?: never;
+        /** Delete one system with its links and its text */
+        delete: operations["deleteSystem"];
         options?: never;
         head?: never;
         patch?: never;
@@ -86,10 +139,91 @@ export interface components {
             version: string;
             /** @enum {integer} */
             contract: 4;
+            /** @enum {boolean} */
+            tools: true;
         };
         Unauthorized: {
             /** @enum {string} */
             error: "unauthorized";
+        };
+        SystemLink: {
+            label?: string;
+            /** @description An http or https address */
+            href: string;
+            /** @description One word, such as console or docs */
+            role?: string;
+        };
+        SystemInput: {
+            name: string;
+            /** @description The heading above the system. Use one that the board has, when it fits. Default: General */
+            subject?: string;
+            summary?: string;
+            note?: string;
+            /** @description What the owner does there, such as Operate */
+            task?: string;
+            tags?: string[];
+            pinned?: boolean;
+            /** @description More key: value lines, such as env: prod. The other keys stay. An empty value removes a key. */
+            fields?: {
+                [key: string]: string;
+            };
+            links?: components["schemas"]["SystemLink"][];
+        };
+        SystemPatch: {
+            name?: string;
+            /** @description The heading above the system. Use one that the board has, when it fits. Default: General */
+            subject?: string;
+            summary?: string;
+            note?: string;
+            /** @description What the owner does there, such as Operate */
+            task?: string;
+            tags?: string[];
+            pinned?: boolean;
+            /** @description More key: value lines, such as env: prod. The other keys stay. An empty value removes a key. */
+            fields?: {
+                [key: string]: string;
+            };
+            links?: components["schemas"]["SystemLink"][];
+        };
+        /** @description One system. Empty fields are left out. */
+        System: {
+            id: string;
+            name: string;
+            subject: string;
+            summary?: string;
+            note?: string;
+            task?: string;
+            tags?: string[];
+            pinned?: boolean;
+            fields?: {
+                [key: string]: string;
+            };
+            links?: components["schemas"]["SystemLink"][];
+            /** @description The lines that the owner wrote by hand below the system */
+            text?: string;
+        };
+        SystemList: {
+            total: number;
+            /** @description The offset of the next part, or null at the end */
+            next: number | null;
+            systems: components["schemas"]["System"][];
+        };
+        SystemProblem: {
+            error: string;
+        };
+        ToolList: {
+            tools: components["schemas"]["Tool"][];
+        };
+        Tool: {
+            name: string;
+            description: string;
+            input: Record<string, never>;
+            /** @enum {string} */
+            method: "GET" | "POST" | "PUT" | "DELETE";
+            path: string;
+            /** @enum {string} */
+            kind: "read" | "write" | "delete";
+            external: boolean;
         };
     };
     responses: never;
@@ -126,6 +260,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+        };
+    };
+    getTools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tools */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolList"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description The route answers only GET. */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodNotAllowed"];
                 };
             };
         };
@@ -226,6 +399,262 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaveFailed"];
+                };
+            };
+        };
+    };
+    listSystems: {
+        parameters: {
+            query?: {
+                /** @description Only systems that hold this text in any field or link */
+                text?: string;
+                /** @description Only systems of this subject */
+                subject?: string;
+                /** @description The value of next of the answer before */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The systems that fit one answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemList"];
+                };
+            };
+            /** @description The request does not match the contract, or the board would be too large. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemProblem"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description The route answers only GET and POST. */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodNotAllowed"];
+                };
+            };
+            /** @description The board file could not be read or saved. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemProblem"];
+                };
+            };
+        };
+    };
+    addSystem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SystemInput"];
+            };
+        };
+        responses: {
+            /** @description The added system */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System"];
+                };
+            };
+            /** @description The request does not match the contract, or the board would be too large. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemProblem"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description The route answers only GET and POST. */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodNotAllowed"];
+                };
+            };
+            /** @description The board file could not be read or saved. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemProblem"];
+                };
+            };
+        };
+    };
+    changeSystem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id from list_systems */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SystemPatch"];
+            };
+        };
+        responses: {
+            /** @description The changed system */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System"];
+                };
+            };
+            /** @description The request does not match the contract, or the board would be too large. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemProblem"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description No system has this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemProblem"];
+                };
+            };
+            /** @description The route answers only PUT and DELETE. */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodNotAllowed"];
+                };
+            };
+            /** @description The board file could not be read or saved. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemProblem"];
+                };
+            };
+        };
+    };
+    deleteSystem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id from list_systems */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The system is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description No system has this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemProblem"];
+                };
+            };
+            /** @description The route answers only PUT and DELETE. */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodNotAllowed"];
+                };
+            };
+            /** @description The board file could not be read or saved. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemProblem"];
                 };
             };
         };

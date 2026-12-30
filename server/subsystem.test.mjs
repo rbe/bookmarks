@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applySubsystemFolder, parseDashboardArgs } from './cli.mjs'
 import { createStore } from './dashboard-api.mjs'
 import { startServer } from './server.mjs'
+import { assistantTools } from './assistant-tools.mjs'
 import { hasBearerToken, healthBody, loadToken, packageVersion } from './subsystem.mjs'
 import { ensureServerCertificate } from './tls-cert.mjs'
 
@@ -107,9 +108,9 @@ describe('dashboard as a subsystem of OrgMe', () => {
     expect(certificate.subjectAltName).toContain('IP Address:127.0.0.1')
   })
 
-  it('answers GET /health with the name, the version of package.json, and contract 3', () => {
+  it('answers GET /health with the name, the version of package.json, contract 4, and tools', () => {
     const version = packageVersion()
-    expect(healthBody(version)).toEqual({ name: 'dashboard', version, contract: 4 })
+    expect(healthBody(version)).toEqual({ name: 'dashboard', version, contract: 4, tools: true })
   })
 
   it('refuses every route without the token and serves them with it', async () => {
@@ -133,7 +134,7 @@ describe('dashboard as a subsystem of OrgMe', () => {
     const { port } = server.address()
     const auth = { authorization: `Bearer ${TOKEN}` }
     try {
-      for (const pathname of ['/health', '/api/dashboard', '/']) {
+      for (const pathname of ['/health', '/tools', '/api/dashboard', '/api/dashboard/systems', '/']) {
         const refused = await request(port, pair.cert, { pathname })
         expect(refused.status).toBe(401)
         expect(refused.headers['www-authenticate']).toBe('Bearer')
@@ -143,7 +144,17 @@ describe('dashboard as a subsystem of OrgMe', () => {
 
       const health = await request(port, pair.cert, { pathname: '/health', headers: auth })
       expect(health.status).toBe(200)
-      expect(JSON.parse(health.body)).toEqual({ name: 'dashboard', version: '1.2.3', contract: 4 })
+      expect(JSON.parse(health.body)).toEqual({ name: 'dashboard', version: '1.2.3', contract: 4, tools: true })
+
+      const tools = await request(port, pair.cert, { pathname: '/tools', headers: auth })
+      expect(JSON.parse(tools.body)).toEqual({ tools: assistantTools })
+      const added = await request(port, pair.cert, {
+        method: 'POST',
+        pathname: '/api/dashboard/systems',
+        headers: { ...auth, 'content-type': 'application/json' },
+        body: JSON.stringify({ name: 'Mail' }),
+      })
+      expect([added.status, JSON.parse(added.body)]).toEqual([201, { id: 'mail', name: 'Mail', subject: 'General' }])
 
       const read = await request(port, pair.cert, { pathname: '/api/dashboard', headers: auth })
       const { revision } = JSON.parse(read.body)
