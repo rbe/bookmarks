@@ -34,6 +34,8 @@ function toForm(system: System): FormState {
   }
 }
 
+type EditorError = 'required' | 'badUrl' | 'reservedField' | 'badField' | 'duplicateField'
+
 /** Says what happened to the system outside this window, and what that version holds. */
 function ConflictNotice({ draft, other, t }: { draft: System; other: System | null; t: Messages }) {
   if (!other) {
@@ -80,7 +82,7 @@ export function Editor({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const formId = useId()
   const [form, setForm] = useState<FormState>(() => toForm(initial))
-  const [error, setError] = useState('')
+  const [error, setError] = useState<EditorError | null>(null)
   const [confirming, setConfirming] = useState(false)
   const creating = initial.id === ''
 
@@ -100,7 +102,7 @@ export function Editor({
   function save() {
     const name = form.name.trim()
     if (!name) {
-      setError(t.required)
+      setError('required')
       return
     }
     const links = []
@@ -110,7 +112,7 @@ export function Editor({
       if (!href && !label) continue
       const safe = sanitizeHref(href)
       if (!safe) {
-        setError(t.badUrl)
+        setError('badUrl')
         return
       }
       links.push({ label: label || safe, href: safe, role: link.role.trim().replace(/\s+/g, '') })
@@ -124,13 +126,13 @@ export function Editor({
       if (!isFieldKey(key)) {
         setError(
           key && ['id', 'summary', 'note', 'task', 'tags', 'pinned', 'subject', 'name'].includes(key)
-            ? t.reservedField
-            : t.badField,
+            ? 'reservedField'
+            : 'badField',
         )
         return
       }
       if (seen.has(key)) {
-        setError(t.duplicateField)
+        setError('duplicateField')
         return
       }
       seen.add(key)
@@ -158,6 +160,7 @@ export function Editor({
   return (
     <dialog
       ref={dialogRef}
+      className="ui-modal"
       aria-labelledby={`${formId}-title`}
       onCancel={(event) => {
         event.preventDefault()
@@ -173,7 +176,7 @@ export function Editor({
           save()
         }}
       >
-        <header className="dialog-bar">
+        <header className="dialog-head">
           <h2 id={`${formId}-title`}>{creating ? t.add : initial.name}</h2>
           {initial.id ? <code>{initial.id}</code> : null}
         </header>
@@ -238,7 +241,7 @@ export function Editor({
             <input
               value={form.tags}
               autoComplete="off"
-              placeholder="ci, mail"
+              placeholder={t.tagsExample}
               onChange={(event) => setForm({ ...form, tags: event.target.value })}
             />
           </label>
@@ -255,6 +258,7 @@ export function Editor({
             <h3>{t.fields}</h3>
             <button
               type="button"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               onClick={() => setForm({ ...form, fields: [...form.fields, { key: '', value: '' }] })}
             >
               {t.addField}
@@ -266,7 +270,7 @@ export function Editor({
               <input
                 aria-label={t.fields}
                 value={field.key}
-                placeholder="env"
+                placeholder={t.fieldExample}
                 autoComplete="off"
                 onChange={(event) => {
                   const fields = form.fields.slice()
@@ -286,6 +290,7 @@ export function Editor({
               />
               <button
                 type="button"
+                className="ui-btn ui-btn--secondary ui-btn--sm"
                 onClick={() => setForm({ ...form, fields: form.fields.filter((_, item) => item !== index) })}
               >
                 {t.remove}
@@ -297,6 +302,7 @@ export function Editor({
             <h3>{t.links}</h3>
             <button
               type="button"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               onClick={() => setForm({ ...form, links: [...form.links, { label: '', href: '', role: '' }] })}
             >
               {t.addLink}
@@ -318,7 +324,7 @@ export function Editor({
               <input
                 aria-label={t.url}
                 value={link.href}
-                placeholder="https://"
+                placeholder={t.urlExample}
                 autoComplete="off"
                 onChange={(event) => {
                   const links = form.links.slice()
@@ -340,6 +346,7 @@ export function Editor({
               />
               <button
                 type="button"
+                className="ui-btn ui-btn--secondary ui-btn--sm"
                 onClick={() => setForm({ ...form, links: form.links.filter((_, item) => item !== index) })}
               >
                 {t.remove}
@@ -355,20 +362,18 @@ export function Editor({
             <section className="other-text">
               <h3 id={`${formId}-other`}>{t.otherText}</h3>
               <p className="hint">{creating ? t.otherTextAgain : t.otherTextHint}</p>
-              <pre tabIndex={0} role="region" aria-labelledby={`${formId}-other`}>
+              <pre className="ui-source" tabIndex={0} role="region" aria-labelledby={`${formId}-other`}>
                 {initial.text}
               </pre>
             </section>
           ) : null}
-          {error ? <p className="error">{error}</p> : null}
+          {error ? <p className="error">{t[error]}</p> : null}
         </div>
-        <footer className="dialog-bar">
-          {creating ? (
-            <span />
-          ) : (
+        <footer className="ui-modal-actions">
+          {creating ? null : (
             <button
               type="button"
-              className="danger"
+              className="ui-btn ui-btn--secondary danger"
               onClick={() => {
                 if (!confirming) {
                   setConfirming(true)
@@ -380,14 +385,12 @@ export function Editor({
               {confirming ? t.confirmDelete : t.delete}
             </button>
           )}
-          <div className="dialog-actions">
-            <button type="button" onClick={onClose}>
-              {t.cancel}
-            </button>
-            <button type="submit" className="primary">
-              {t.save}
-            </button>
-          </div>
+          <button type="button" className="ui-btn ui-btn--secondary" onClick={onClose}>
+            {t.cancel}
+          </button>
+          <button type="submit" className="ui-btn ui-btn--primary">
+            {t.save}
+          </button>
         </footer>
       </form>
     </dialog>

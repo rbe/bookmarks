@@ -1,7 +1,7 @@
 // id: ADR-0001
 import { expect, it } from 'vitest'
 import { differences } from './differences'
-import { messages } from './i18n'
+import { MESSAGES } from './i18n'
 import { blankSystem } from './markdown'
 
 it('lists only the fields that differ, with the text of the other version', () => {
@@ -13,7 +13,7 @@ it('lists only the fields that differ, with the text of the other version', () =
     fields: { site: 'home', env: 'prod' },
     links: [{ label: 'Console', href: 'https://mail.example/', role: 'console' }],
   }
-  expect(differences(draft, other, messages)).toEqual([
+  expect(differences(draft, other, MESSAGES.en)).toEqual([
     { label: 'Note', other: 'Unset' },
     { label: 'Pinned', other: 'Yes' },
     { label: 'Extra fields', other: 'env: prod\nsite: home' },
