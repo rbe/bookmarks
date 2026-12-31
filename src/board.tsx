@@ -47,12 +47,13 @@ function Tags({
 }) {
   if (system.tags.length === 0) return null
   return (
-    <div className="tags">
+    <div className="tags ui-chips">
       {system.tags.map((tag) => (
         <button
           key={tag}
           type="button"
-          className={activeTag?.toLowerCase() === tag.toLowerCase() ? 'tag on' : 'tag'}
+          className="ui-chip"
+          aria-pressed={activeTag?.toLowerCase() === tag.toLowerCase()}
           onClick={() => onTag(tag)}
         >
           {tag}
@@ -65,15 +66,25 @@ function Tags({
 function ActionsRow({ system, actions, t }: { system: System; actions: Actions; t: Messages }) {
   return (
     <div className="row-actions">
-      <button type="button" onClick={() => actions.onEdit(system)}>
+      <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => actions.onEdit(system)}>
         {t.edit}
       </button>
       {actions.showMove ? (
         <>
-          <button type="button" aria-label={t.up} onClick={() => actions.onMove(system, -1)}>
+          <button
+            type="button"
+            className="ui-btn ui-btn--secondary ui-btn--sm"
+            aria-label={t.up}
+            onClick={() => actions.onMove(system, -1)}
+          >
             ↑
           </button>
-          <button type="button" aria-label={t.down} onClick={() => actions.onMove(system, 1)}>
+          <button
+            type="button"
+            className="ui-btn ui-btn--secondary ui-btn--sm"
+            aria-label={t.down}
+            onClick={() => actions.onMove(system, 1)}
+          >
             ↓
           </button>
         </>
@@ -96,7 +107,7 @@ export function SystemCard({
   const primary = system.links[0]
   const meta = details(system, actions.groupBy)
   return (
-    <article className={system.pinned ? 'card pinned' : 'card'}>
+    <article className={system.pinned ? 'ui-card card pinned' : 'ui-card card'}>
       <header>
         {primary ? (
           <a className="name" href={primary.href} target="_blank" rel="noopener noreferrer">
@@ -111,7 +122,7 @@ export function SystemCard({
         <>
           {system.summary ? <p className="summary">{system.summary}</p> : null}
           {system.note ? (
-            <p className="note">
+            <p className="ui-note note">
               <span>{t.noteOnCard}</span>
               {system.note}
             </p>
@@ -131,7 +142,7 @@ export function SystemRow({ system, actions, t }: { system: System; actions: Act
     <article className="list-row">
       <div>
         <div className="name-line">
-          {system.pinned ? <span className="pin" aria-label={t.pinned} /> : null}
+          {system.pinned ? <span className="pin" role="img" aria-label={t.pinned} /> : null}
           <strong>{system.name}</strong>
         </div>
         {meta ? <p className="meta">{meta}</p> : null}
@@ -162,7 +173,7 @@ export function SystemFold({ system, actions, t }: { system: System; actions: Ac
       {open ? (
         <div className="fold-body">
           {system.note ? (
-            <p className="note">
+            <p className="ui-note note">
               <span>{t.noteOnCard}</span>
               {system.note}
             </p>

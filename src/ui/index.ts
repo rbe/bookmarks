@@ -2,9 +2,10 @@
 // the contract of rbe/orgme-contract). OrgMe imports "dashboard/ui". The
 // consumer provides react, react-dom, @rbe/orgme-contract, and
 // @rbe/orgme-ui. The package loads the colour variables of @rbe/orgme-ui.
-// The fonts come with "@rbe/orgme-ui/styles.css" of the consumer.
-import type { SubsystemNavGroup, SubsystemRoute, SubsystemUiPackage } from '@rbe/orgme-contract'
+// The fonts and the classes come with "@rbe/orgme-ui/styles.css" of the consumer.
+import type { SubsystemLanguage, SubsystemNavGroup, SubsystemRoute, SubsystemUiPackage } from '@rbe/orgme-contract'
 import { BoardPage } from '../BoardPage'
+import { packagePage } from '../packagePage'
 import '@rbe/orgme-ui/tokens.css'
 import '../styles.css'
 
@@ -12,14 +13,20 @@ export type { BoardPageProps } from '../BoardPage'
 export { BoardPage }
 
 /** The pages of the dashboard. */
-export const routes: SubsystemRoute[] = [{ path: '', Page: BoardPage }]
+export const routes: SubsystemRoute[] = [{ path: '', Page: packagePage(BoardPage) }]
 
 /** The group of the dashboard in the sidebar. Each href is relative to the mount place, as each route path is. */
-export const navGroup: SubsystemNavGroup = {
-  id: 'dashboard',
-  title: 'Dashboard',
-  items: [{ id: 'dashboard-board', label: 'Board', href: '' }],
+function dashboardGroup(boardLabel: string): SubsystemNavGroup {
+  return { id: 'dashboard', title: 'Dashboard', items: [{ id: 'dashboard-board', label: boardLabel, href: '' }] }
 }
 
+export const navGroups: Record<SubsystemLanguage, SubsystemNavGroup> = {
+  de: dashboardGroup('Board'),
+  en: dashboardGroup('Board'),
+}
+
+/** The group for a shell without languages. */
+export const navGroup: SubsystemNavGroup = navGroups.de
+
 /** The whole package, for a shell that takes the exports as one value. */
-export const dashboardUi: SubsystemUiPackage = { navGroup, routes }
+export const dashboardUi: SubsystemUiPackage = { navGroup, navGroups, routes }

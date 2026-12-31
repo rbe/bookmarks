@@ -1,145 +1,20 @@
 /*
  * Styles of the dashboard pages (docs/adr/ADR-0006.md rule 6).
  * Every rule applies only inside .dashboard-ui, so that the pages change no
- * element of OrgMe. The colours and fonts come from @rbe/orgme-ui: the names
- * below are aliases of its variables, and this file defines no colour.
+ * element of OrgMe. The look of plain elements and of the ui- classes comes
+ * from @rbe/orgme-ui. This file holds only what that package has no class for.
  */
 
 .dashboard-ui {
-  --bg-elev: var(--surface);
-  --ink: var(--fg);
-  --on-accent: var(--surface);
-  --pin: var(--accent);
-  --danger: var(--bad);
-  --shadow: none;
-  --sans: var(--font);
-}
-
-.dashboard-ui * {
-  box-sizing: border-box;
-}
-
-.dashboard-ui {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-.dashboard-ui button,
-.dashboard-ui input,
-.dashboard-ui select {
-  font: inherit;
-  color: inherit;
-}
-
-.dashboard-ui button {
-  background: var(--bg-elev);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 7px 12px;
-  cursor: pointer;
-}
-
-.dashboard-ui button:hover {
-  border-color: var(--accent);
-}
-.dashboard-ui button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.dashboard-ui button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-
-.dashboard-ui button.danger {
-  color: var(--danger);
-}
-
-.dashboard-ui button.text {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--accent);
-  border-radius: 0;
-}
-
-.dashboard-ui :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.dashboard-ui a {
-  color: var(--accent);
-}
-
-.dashboard-ui .wrap {
-  width: min(1180px, calc(100% - 32px));
-  margin: 0 auto;
-}
-
-.dashboard-ui .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
-}
-
-.dashboard-ui .bar {
-  padding: 16px 0 14px;
-}
-
-.dashboard-ui .brand {
   display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.dashboard-ui .brand h1 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-}
-
-.dashboard-ui .brand p,
-.dashboard-ui .muted {
-  color: var(--muted);
-}
-
-.dashboard-ui .brand p {
-  margin: 0;
-  font-size: 13px;
-}
-
-.dashboard-ui .mark {
-  width: 18px;
-  height: 28px;
-  border-radius: 5px;
-  background: var(--accent);
-}
-
-.dashboard-ui .search {
-  display: block;
-  margin: 14px 0 10px;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .dashboard-ui .search input,
-.dashboard-ui .select select,
 .dashboard-ui .field input,
 .dashboard-ui .triple input {
   width: 100%;
-  background: var(--bg-elev);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px 12px;
 }
 
 .dashboard-ui .controls {
@@ -147,25 +22,6 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-}
-
-.dashboard-ui .segment {
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--bg-elev);
-}
-
-.dashboard-ui .segment button {
-  border: 0;
-  background: transparent;
-  border-radius: 999px;
-}
-
-.dashboard-ui .segment button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
 }
 
 .dashboard-ui .select {
@@ -176,43 +32,48 @@
   font-size: 13px;
 }
 
-.dashboard-ui .select select {
-  width: auto;
-  padding: 7px 10px;
+.dashboard-ui .status,
+.dashboard-ui .error.inline {
+  margin: 0;
+  font-size: 13px;
 }
 
-.dashboard-ui .board {
-  padding: 22px 0 12px;
+.dashboard-ui .error,
+.dashboard-ui .danger {
+  color: var(--bad);
 }
 
 .dashboard-ui .group {
-  margin: 0 0 22px;
+  margin: 0 0 20px;
 }
 
-.dashboard-ui .group-toggle {
+.dashboard-ui .group-toggle,
+.dashboard-ui .fold-toggle {
   display: flex;
-  align-items: center;
   gap: 8px;
-  width: 100%;
-  margin: 0 0 10px;
-  padding: 4px 0;
   border: 0;
-  border-radius: 8px;
   background: none;
+  border-radius: var(--r-sm);
   text-align: left;
 }
 
-.dashboard-ui .group-label,
-.dashboard-ui .pinned-label {
+.dashboard-ui .group-toggle {
+  align-items: center;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 4px 0;
+}
+
+.dashboard-ui .group-label {
   margin: 0;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent);
+}
+
+.dashboard-ui .count,
+.dashboard-ui .muted {
+  color: var(--muted);
 }
 
 .dashboard-ui .count {
-  color: var(--muted);
   font-size: 12px;
 }
 
@@ -234,23 +95,14 @@
   gap: 12px;
 }
 
-.dashboard-ui .card {
-  background: var(--bg-elev);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 14px;
-  box-shadow: var(--shadow);
-}
-
 .dashboard-ui .card.pinned {
-  box-shadow: inset 3px 0 0 var(--pin);
+  border-left: 4px solid var(--accent);
 }
 
 .dashboard-ui .card header,
 .dashboard-ui .fold-head,
 .dashboard-ui .name-line,
-.dashboard-ui .dialog-bar,
-.dashboard-ui .dialog-actions,
+.dashboard-ui .dialog-head,
 .dashboard-ui .block-head,
 .dashboard-ui .row-actions {
   display: flex;
@@ -263,17 +115,10 @@
   align-items: flex-start;
 }
 
-.dashboard-ui .name,
-.dashboard-ui .card .name {
+.dashboard-ui .name {
   margin: 0;
-  color: var(--ink);
   font-size: 16px;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.dashboard-ui a.name:hover {
-  color: var(--accent);
+  font-weight: 600;
 }
 
 .dashboard-ui .summary,
@@ -283,22 +128,11 @@
   margin: 6px 0 0;
 }
 
-.dashboard-ui .summary {
-  color: var(--ink);
-}
-
 .dashboard-ui .meta,
 .dashboard-ui .hint,
 .dashboard-ui .role {
   color: var(--muted);
   font-size: 13px;
-}
-
-.dashboard-ui .note {
-  color: var(--ink);
-  background: var(--accent-soft);
-  border-radius: 8px;
-  padding: 6px 8px;
 }
 
 .dashboard-ui .note span {
@@ -311,30 +145,13 @@
 
 .dashboard-ui .tags,
 .dashboard-ui .links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
   margin-top: 10px;
 }
 
-.dashboard-ui .tag,
-.dashboard-ui a.links,
-.dashboard-ui .links a {
-  border-radius: 999px;
-  padding: 3px 8px;
-  font-size: 12px;
-}
-
-.dashboard-ui .tag {
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
-}
-
-.dashboard-ui .tag.on {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: transparent;
+.dashboard-ui .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
 }
 
 .dashboard-ui .links a {
@@ -342,14 +159,7 @@
   gap: 6px;
   align-items: center;
   max-width: 100%;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  text-decoration: none;
-  color: var(--ink);
-}
-
-.dashboard-ui .links a:hover {
-  border-color: var(--accent);
+  overflow-wrap: anywhere;
 }
 
 .dashboard-ui .role {
@@ -359,13 +169,6 @@
 
 .dashboard-ui .row-actions {
   margin-left: auto;
-}
-
-.dashboard-ui .row-actions button,
-.dashboard-ui .block-head button,
-.dashboard-ui .dialog-actions button {
-  padding: 4px 8px;
-  font-size: 13px;
 }
 
 .dashboard-ui .list-row {
@@ -388,7 +191,7 @@
   width: 8px;
   height: 8px;
   border-radius: 99px;
-  background: var(--pin);
+  background: var(--accent);
   display: inline-block;
 }
 
@@ -401,49 +204,20 @@
 }
 
 .dashboard-ui .fold-toggle {
-  display: flex;
   align-items: baseline;
-  gap: 8px;
   flex: 1;
-  border: 0;
-  background: none;
-  border-radius: 8px;
   padding: 10px 0;
-  text-align: left;
 }
 
 .dashboard-ui .fold-body {
   padding: 0 0 12px 18px;
 }
 
-.dashboard-ui .empty {
-  background: var(--bg-elev);
-  border: 1px dashed var(--line);
-  border-radius: 16px;
-  padding: 28px;
-}
-
-.dashboard-ui .empty h2 {
-  margin: 0 0 8px;
-  font-size: 22px;
-  letter-spacing: -0.03em;
-}
-
-.dashboard-ui .status,
-.dashboard-ui .error.inline {
-  margin: 8px 0 0;
-  font-size: 13px;
-}
-
-.dashboard-ui .error {
-  color: var(--danger);
-}
-
 .dashboard-ui .conflict {
   margin: 0 0 14px;
   padding: 10px 12px;
-  border: 1px solid var(--danger);
-  border-radius: 12px;
+  border: 1px solid var(--bad);
+  border-radius: var(--r);
   font-size: 13px;
 }
 
@@ -459,7 +233,7 @@
 
 .dashboard-ui .conflict dl > div {
   display: grid;
-  grid-template-columns: 90px 1fr;
+  grid-template-columns: 110px 1fr;
   gap: 8px;
 }
 
@@ -480,27 +254,15 @@
 
 .dashboard-ui .other-text pre {
   max-height: 160px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.dashboard-ui .clear-tag {
-  margin-top: 8px;
+  overflow: auto;
 }
 
 .dashboard-ui .foot {
-  padding: 8px 0 40px;
   font-size: 13px;
 }
+
 .dashboard-ui .hand {
   margin: 8px 0;
-}
-
-.dashboard-ui .foot code,
-.dashboard-ui .dialog-bar code,
-.dashboard-ui pre {
-  font-family: var(--mono);
-  font-size: 12px;
 }
 
 .dashboard-ui .foot code {
@@ -509,47 +271,31 @@
   overflow-wrap: anywhere;
 }
 
-.dashboard-ui pre {
-  background: var(--bg-elev);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px;
-  overflow: auto;
-}
-
-.dashboard-ui dialog {
+/*
+ * The native dialog with the look of ui-modal. The form holds the padding, so
+ * that a click beside a field does not count as a click on the backdrop.
+ */
+.dashboard-ui dialog.ui-modal {
   width: min(640px, calc(100vw - 24px));
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--bg-elev);
-  color: var(--ink);
+  color: var(--fg);
+}
+
+.dashboard-ui dialog form {
+  padding: 20px;
 }
 
 .dashboard-ui dialog::backdrop {
   background: var(--scrim);
 }
 
-.dashboard-ui .dialog-bar {
+.dashboard-ui .dialog-head {
   justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--line);
+  align-items: baseline;
 }
 
-.dashboard-ui .dialog-bar:last-child {
-  border-bottom: 0;
-  border-top: 1px solid var(--line);
-}
-
-.dashboard-ui .dialog-bar h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.dashboard-ui .dialog-body {
-  padding: 14px 16px 4px;
-  max-height: min(68vh, 640px);
-  overflow: auto;
+.dashboard-ui .ui-modal-actions .danger {
+  margin-right: auto;
 }
 
 .dashboard-ui .field {
@@ -595,21 +341,6 @@
   grid-template-columns: 0.8fr 1.4fr 0.6fr auto;
 }
 
-.dashboard-ui .sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-.dashboard-ui .sr-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
 @media (max-width: 700px) {
   .dashboard-ui .list-row,
   .dashboard-ui .split,
@@ -617,7 +348,17 @@
   .dashboard-ui .triple {
     grid-template-columns: 1fr;
   }
+
   .dashboard-ui .list-side {
     align-items: flex-start;
+  }
+
+  .dashboard-ui .group-toggle,
+  .dashboard-ui .fold-toggle,
+  .dashboard-ui .links a,
+  .dashboard-ui .check,
+  .dashboard-ui input:not([type='checkbox']),
+  .dashboard-ui select {
+    min-height: 40px;
   }
 }

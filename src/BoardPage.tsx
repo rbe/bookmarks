@@ -1,3 +1,4 @@
+import { Card, EmptyState, ErrorState, PageHead } from '@rbe/orgme-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import sampleMarkdown from '../examples/dashboard.example.md?raw'
 import { OutdatedServerError } from './api'
@@ -8,21 +9,11 @@ import { addBookmarks, addSystem, deleteSystem, editSystem, moveSystem, replaceB
 import type { BoardChange, Conflict } from './changes'
 import { Editor } from './Editor'
 import { fieldKeys, groupSystems, matches } from './group'
-import { messages } from './i18n'
+import { MESSAGES } from './i18n'
+import { useTexts } from './language'
 import { blankSystem, parseDashboard } from './markdown'
+import { problemText, statusText, type LoadFailure, type Refusal, type Status } from './notices'
 import type { System, View } from './types'
-
-const FORMAT = `# Subject
-
-## System name
-id: system-name
-summary: What this is for
-note: Optional private note
-task: Optional task
-tags: one, two
-env: prod
-
-- [Console](https://example.com) role=console`
 
 function useStored(key: string, fallback: string) {
   const [value, setValue] = useState(() => localStorage.getItem(key) || fallback)
@@ -53,12 +44,6 @@ function openConflict({ draft, other }: Extract<Conflict, { kind: 'edit' }>): Op
   return openSystem(other, other ? draft : { ...draft, id: '' }, { other })
 }
 
-function savedMessage({ imported, merged }: Extract<Outcome, { kind: 'saved' }>): string {
-  if (!imported) return merged ? messages.savedMerged : messages.saved
-  const describe = merged ? messages.importedMerged : messages.imported
-  return describe(imported.added, imported.skipped)
-}
-
 export type BoardPageProps = {
   /** The start of the URL of the dashboard API (rule 9 of the contract). Empty on its own origin. */
   apiBase: string
@@ -82,18 +67,19 @@ export function BoardPage({ apiBase }: BoardPageProps) {
   const [tag, setTag] = useState<string | null>(null)
   // The dialog shows the first one. A draft that could not be saved waits behind an open one.
   const [open, setOpen] = useState<OpenSystem[]>([])
-  const [status, setStatus] = useState('')
-  const [error, setError] = useState('')
+  const [status, setStatus] = useState<Status | null>(null)
+  const [saveFailed, setSaveFailed] = useState(false)
   // Why a change was not made. It stays until the next change, also when a waiting change is saved.
-  const [refusal, setRefusal] = useState('')
-  const [loadError, setLoadError] = useState('')
+  const [refusal, setRefusal] = useState<Refusal | null>(null)
+  const [loadError, setLoadError] = useState<LoadFailure | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const conflictClosed = useRef(false)
-  const t = messages
+  const t = useTexts(MESSAGES)
   const board = boardFileOf(apiBase)
   const editor = open.at(0)
-  const problem = [error, refusal].filter(Boolean).join(' ')
+  const problem = problemText(saveFailed, refusal, t)
+  const notice = problem || statusText(status, t)
   const activeView: View = view === 'list' || view === 'collapse' ? view : 'cards'
 
   useEffect(() => {
@@ -140,35 +126,35 @@ export function BoardPage({ apiBase }: BoardPageProps) {
   }, [editor])
 
   function reload() {
-    setError('')
-    setRefusal('')
+    setSaveFailed(false)
+    setRefusal(null)
     void showLoad(board.reload())
   }
 
   async function showLoad(loaded: Promise<void>) {
     try {
       await loaded
-      setLoadError('')
+      setLoadError(null)
     } catch (problem) {
-      setLoadError(problem instanceof OutdatedServerError ? messages.outdatedServer : messages.loadFailed)
+      setLoadError(problem instanceof OutdatedServerError ? 'outdatedServer' : 'loadFailed')
     }
   }
 
   function showOutcome(outcome: Outcome) {
-    setStatus(outcome.kind === 'saved' ? savedMessage(outcome) : '')
-    setError(outcome.kind === 'failed' ? messages.saveFailed : '')
+    setStatus(outcome.kind === 'saved' ? outcome : null)
+    setSaveFailed(outcome.kind === 'failed')
     if (outcome.kind === 'conflict') showConflict(outcome.conflict)
   }
 
   function showConflict(conflict: Conflict) {
     if (conflict.kind === 'edit') enqueue(openConflict(conflict))
-    if (conflict.kind === 'delete') setRefusal(messages.notDeleted(conflict.name))
-    if (conflict.kind === 'replace') setRefusal(messages.notReplaced)
+    if (conflict.kind === 'delete') setRefusal({ kind: 'notDeleted', name: conflict.name })
+    if (conflict.kind === 'replace') setRefusal({ kind: 'notReplaced' })
   }
 
   function persist(change: BoardChange) {
-    setStatus(t.saving)
-    setRefusal('')
+    setStatus({ kind: 'saving' })
+    setRefusal(null)
     void board.change(change)
   }
 
@@ -216,110 +202,122 @@ export function BoardPage({ apiBase }: BoardPageProps) {
 
   return (
     <div className="dashboard-ui">
-      <header className="topbar">
-        <div className="wrap bar">
-          <div className="brand">
-            <span className="mark" aria-hidden="true" />
-            <div>
-              <h1>{t.title}</h1>
-              <p>
-                {t.subtitle}
-                {systems ? <span> · {t.count(systems.length)}</span> : null}
-              </p>
-            </div>
-          </div>
-          <label className="search">
-            <span className="sr">{t.search}</span>
-            <input
-              ref={searchRef}
-              value={query}
-              placeholder={`${t.search}  /`}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          <div className="controls">
-            <div className="segment" role="group" aria-label={t.cards}>
-              {(['cards', 'list', 'collapse'] as const).map((item) => (
-                <button key={item} type="button" aria-pressed={activeView === item} onClick={() => setView(item)}>
-                  {t[item]}
-                </button>
-              ))}
-            </div>
-            <label className="select">
-              {t.groupBy}
-              <select value={activeGroup} onChange={(event) => setGroupBy(event.target.value)}>
-                {groupOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option === 'subject' ? t.subject : option === 'task' ? t.task : option === 'tag' ? t.tag : option}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" disabled={!systems} onClick={() => fileRef.current?.click()}>
-              {t.importBookmarks}
-            </button>
+      <PageHead
+        title={t.title}
+        sub={
+          <>
+            {t.subtitle}
+            {systems ? <span> · {t.count(systems.length)}</span> : null}
+          </>
+        }
+      />
+      <label className="search">
+        <span className="ui-visually-hidden">{t.search}</span>
+        <input
+          ref={searchRef}
+          value={query}
+          placeholder={`${t.search}  /`}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </label>
+      <div className="controls">
+        <div className="ui-chips" role="group" aria-label={t.view}>
+          {(['cards', 'list', 'collapse'] as const).map((item) => (
             <button
+              key={item}
               type="button"
-              disabled={!systems}
-              onClick={() => {
-                if ((systems?.length ?? 0) > 0 && !window.confirm(t.replaceSample)) return
-                if (systems) persist(replaceBoard(systems, parseDashboard(sampleMarkdown).systems))
-              }}
+              className="ui-chip"
+              aria-pressed={activeView === item}
+              onClick={() => setView(item)}
             >
-              {t.sample}
+              {t[item]}
             </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={!systems}
-              onClick={() => openEditor(null, blankSystem())}
-            >
-              {t.add}
-            </button>
-            <input
-              ref={fileRef}
-              className="sr-input"
-              type="file"
-              accept=".html,text/html"
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                event.target.value = ''
-                if (!file || !systems) return
-                void file.text().then((html) => {
-                  const bookmarks = parseBookmarks(html)
-                  if (bookmarks.length === 0) {
-                    setStatus(t.nothingImported)
-                    return
-                  }
-                  persist(addBookmarks(bookmarks))
-                })
-              }}
-            />
-          </div>
-          {tag ? (
-            <button type="button" className="tag on clear-tag" onClick={() => setTag(null)}>
-              {tag} ×
-            </button>
-          ) : null}
-          {status || problem ? (
-            <p className={problem ? 'error inline' : 'status'} role={problem ? 'alert' : 'status'}>
-              {problem || status}
-            </p>
-          ) : null}
+          ))}
         </div>
-      </header>
-      <main className="wrap board">
-        {loadError && !systems ? <p className="empty">{loadError}</p> : null}
-        {systems && systems.length === 0 ? (
-          <section className="empty">
-            <h2>{t.emptyTitle}</h2>
-            <p>{t.emptyBody}</p>
-          </section>
+        <label className="select">
+          {t.groupBy}
+          <select value={activeGroup} onChange={(event) => setGroupBy(event.target.value)}>
+            {groupOptions.map((option) => (
+              <option key={option} value={option}>
+                {option === 'subject' ? t.subject : option === 'task' ? t.task : option === 'tag' ? t.tag : option}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="ui-btn ui-btn--secondary"
+          disabled={!systems}
+          onClick={() => fileRef.current?.click()}
+        >
+          {t.importBookmarks}
+        </button>
+        <button
+          type="button"
+          className="ui-btn ui-btn--secondary"
+          disabled={!systems}
+          onClick={() => {
+            if ((systems?.length ?? 0) > 0 && !window.confirm(t.replaceSample)) return
+            if (systems) persist(replaceBoard(systems, parseDashboard(sampleMarkdown).systems))
+          }}
+        >
+          {t.sample}
+        </button>
+        <button
+          type="button"
+          className="ui-btn ui-btn--primary"
+          disabled={!systems}
+          onClick={() => openEditor(null, blankSystem())}
+        >
+          {t.add}
+        </button>
+        <input
+          ref={fileRef}
+          className="ui-visually-hidden"
+          type="file"
+          accept=".html,text/html"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (!file || !systems) return
+            void file.text().then((html) => {
+              const bookmarks = parseBookmarks(html)
+              if (bookmarks.length === 0) {
+                setStatus({ kind: 'nothingImported' })
+                return
+              }
+              persist(addBookmarks(bookmarks))
+            })
+          }}
+        />
+      </div>
+      {tag ? (
+        <div className="ui-chips">
+          <button type="button" className="ui-chip" aria-pressed="true" onClick={() => setTag(null)}>
+            {tag} ×
+          </button>
+        </div>
+      ) : null}
+      {notice ? (
+        <p className={problem ? 'error inline' : 'status'} role={problem ? 'alert' : 'status'}>
+          {notice}
+        </p>
+      ) : null}
+      <div className="board">
+        {loadError && !systems ? (
+          <ErrorState onRetry={reload} retryLabel={t.loadAgain}>
+            {t[loadError]}
+          </ErrorState>
         ) : null}
-        {systems && systems.length > 0 && groups.length === 0 ? <p className="empty">{t.noMatches}</p> : null}
+        {systems && systems.length === 0 ? (
+          <Card title={t.emptyTitle}>
+            <EmptyState>{t.emptyBody}</EmptyState>
+          </Card>
+        ) : null}
+        {systems && systems.length > 0 && groups.length === 0 ? <EmptyState>{t.noMatches}</EmptyState> : null}
         {pinned.length > 0 ? (
           <section className="group">
-            <h2 className="pinned-label">{t.pinned}</h2>
+            <h2 className="ui-section-title">{t.pinned}</h2>
             <div className="cards">
               {pinned.map((system) => (
                 <SystemCard key={system.id} system={system} actions={{ ...actions, showMove: false }} t={t} compact />
@@ -344,7 +342,7 @@ export function BoardPage({ apiBase }: BoardPageProps) {
                 }
               >
                 <span className={isClosed ? 'chevron' : 'chevron open'} aria-hidden="true" />
-                <span className="group-label">{label}</span>
+                <span className="ui-section-title group-label">{label}</span>
                 <span className="count">{group.systems.length}</span>
               </button>
               {isClosed ? null : (
@@ -353,8 +351,8 @@ export function BoardPage({ apiBase }: BoardPageProps) {
             </section>
           )
         })}
-      </main>
-      <footer className="wrap foot">
+      </div>
+      <footer className="foot">
         {filePath ? (
           <p>
             <span className="muted">{t.file}</span> <code title={filePath}>{filePath}</code>
@@ -363,13 +361,13 @@ export function BoardPage({ apiBase }: BoardPageProps) {
         <p className="muted">{t.gitignored}</p>
         <div className="muted hand">
           {t.handEdit}{' '}
-          <button type="button" className="text" onClick={reload}>
+          <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={reload}>
             {t.reload}
           </button>
         </div>
         <details>
           <summary>{t.format}</summary>
-          <pre>{FORMAT}</pre>
+          <pre className="ui-source">{t.formatExample}</pre>
         </details>
       </footer>
       {editor && systems ? (

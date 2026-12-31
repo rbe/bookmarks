@@ -1,7 +1,118 @@
-export const messages = {
+import type { Language } from './language'
+
+const number = (value: number, locale: string) => value.toLocaleString(locale)
+
+const de = {
+  title: 'Dashboard',
+  subtitle: 'Lokale Übersicht',
+  search: 'Systeme, Tags, URLs suchen',
+  view: 'Ansicht',
+  cards: 'Karten',
+  list: 'Liste',
+  collapse: 'Einklappbar',
+  groupBy: 'Gruppieren nach',
+  subject: 'Bereich',
+  task: 'Aufgabe',
+  tag: 'Tag',
+  add: 'System hinzufügen',
+  importBookmarks: 'Lesezeichen importieren',
+  sample: 'Beispiel laden',
+  reload: 'Datei neu laden',
+  loadAgain: 'Neu laden',
+  saved: 'Gespeichert',
+  saving: 'Speichert …',
+  saveFailed:
+    'Die lokale Datei ließ sich nicht speichern. Die nächste Änderung speichert auch diese. „Datei neu laden“ verwirft sie.',
+  savedMerged: 'Gespeichert. Das Board wurde außerhalb dieses Fensters geändert. Es zeigt jetzt auch diese Änderungen.',
+  importedMerged: (added: number, skipped: number) =>
+    `${number(added, 'de-DE')} importiert. ${number(skipped, 'de-DE')} übersprungen, weil schon auf dem Board. Das Board wurde außerhalb dieses Fensters geändert. Es zeigt jetzt auch diese Änderungen.`,
+  notDeleted: (name: string) =>
+    `„${name}“ wurde außerhalb dieses Fensters geändert und deshalb nicht gelöscht. Lies das System und lösche es erneut, wenn du das noch willst.`,
+  notReplaced:
+    'Das Board wurde außerhalb dieses Fensters geändert, deshalb hat das Beispiel es nicht ersetzt. Lies das Board und lade das Beispiel erneut, wenn du das noch willst.',
+  editConflict:
+    'Dieses System wurde außerhalb dieses Fensters geändert, während du es bearbeitet hast. Das Formular enthält deine Fassung. „Speichern“ ersetzt die andere Fassung. „Abbrechen“ behält die andere Fassung.',
+  editDeleted:
+    'Dieses System wurde außerhalb dieses Fensters gelöscht, während du es bearbeitet hast. Das Formular enthält deine Fassung. „Speichern“ fügt es wieder hinzu. „Abbrechen“ lässt es gelöscht.',
+  otherVersion: 'Die andere Fassung',
+  outdatedServer: 'Der Dashboard-Server ist älter als diese Seite. Aktualisiere ihn und starte ihn neu.',
+  loadFailed:
+    'Die lokale Datei ließ sich nicht lesen. Starte die App mit make dev oder make run, damit sie lokal schreiben kann.',
+  pinned: 'Angeheftet',
+  edit: 'Bearbeiten',
+  save: 'Speichern',
+  cancel: 'Abbrechen',
+  delete: 'Löschen',
+  confirmDelete: 'System löschen',
+  name: 'Name',
+  summary: 'Zusammenfassung',
+  note: 'Notiz',
+  tags: 'Tags',
+  links: 'Links',
+  label: 'Bezeichnung',
+  url: 'URL',
+  role: 'Rolle',
+  addLink: 'Link hinzufügen',
+  addField: 'Feld hinzufügen',
+  fields: 'Zusätzliche Felder',
+  fieldHint:
+    'Zusätzliche Felder sind ein weiterer Weg zum Gruppieren. env, customer, site – jeder Name, den du dir ausdenkst.',
+  otherText: 'Anderer Text in der Datei',
+  otherTextHint: 'Die Seite behält diesen Text. Ändere ihn in der Datei. „Löschen“ entfernt ihn auch.',
+  otherTextAgain: '„Speichern“ schreibt diesen Text wieder in die Datei.',
+  pinnedLabel: 'Oben anheften',
+  noLinks: 'Keine Links',
+  emptyTitle: 'Ein Board für die Systeme, die du wirklich nutzt',
+  emptyBody:
+    'Füge ein System hinzu, importiere einen Export als bookmarks.html oder lade das Beispiel. Die Links liegen in einer lokalen Markdown-Datei und werden nicht in Git eingetragen.',
+  noMatches: 'Zu dieser Suche passt nichts.',
+  imported: (added: number, skipped: number) =>
+    `${number(added, 'de-DE')} importiert. ${number(skipped, 'de-DE')} übersprungen, weil schon auf dem Board.`,
+  nothingImported: 'In dieser Datei wurden keine http(s)-Lesezeichen gefunden.',
+  replaceSample: 'Alle Systeme des lokalen Boards durch das Beispiel ersetzen?',
+  file: 'Lokale Datei',
+  gitignored: 'Git ignoriert diese Datei. Nur das Programm liegt im Repository.',
+  handEdit: 'Du kannst die Markdown-Datei von Hand ändern. Lade sie neu, um die Änderungen zu sehen.',
+  format: 'Markdown-Format',
+  formatExample: `# Bereich
+
+## Name des Systems
+id: system-name
+summary: Wofür es da ist
+note: Freiwillige private Notiz
+task: Freiwillige Aufgabe
+tags: eins, zwei
+env: prod
+
+- [Konsole](https://example.com) role=console`,
+  up: 'Nach oben',
+  down: 'Nach unten',
+  yes: 'Ja',
+  no: 'Nein',
+  noTask: 'Keine Aufgabe',
+  untagged: 'Ohne Tag',
+  unset: 'Nicht gesetzt',
+  required: 'Ein Name ist nötig.',
+  badUrl: 'Nimm eine http- oder https-URL ohne Passwort darin.',
+  badField: 'Feldnamen beginnen mit einem Buchstaben und bestehen aus Buchstaben, Zahlen, _ oder -.',
+  reservedField: 'Dieser Feldname ist reserviert.',
+  duplicateField: 'Jeder Feldname darf nur einmal vorkommen.',
+  remove: 'Entfernen',
+  count: (n: number) => (n === 1 ? '1 System' : `${number(n, 'de-DE')} Systeme`),
+  noteOnCard: 'Notiz',
+  close: 'Schließen',
+  tagsExample: 'ci, mail',
+  fieldExample: 'env',
+  urlExample: 'https://',
+}
+
+export type Messages = typeof de
+
+const en: Messages = {
   title: 'Dashboard',
   subtitle: 'Local overview',
   search: 'Search systems, tags, URLs',
+  view: 'View',
   cards: 'Cards',
   list: 'List',
   collapse: 'Collapse',
@@ -13,12 +124,13 @@ export const messages = {
   importBookmarks: 'Import bookmarks',
   sample: 'Load sample',
   reload: 'Reload file',
+  loadAgain: 'Load again',
   saved: 'Saved',
   saving: 'Saving…',
   saveFailed: 'Could not save the local file. The next change saves this one too. Reload file drops it.',
   savedMerged: 'Saved. The board was changed outside this window. It now shows those changes too.',
   importedMerged: (added: number, skipped: number) =>
-    `Imported ${added}. Skipped ${skipped} already on the board. The board was changed outside this window. It now shows those changes too.`,
+    `Imported ${number(added, 'en-GB')}. Skipped ${number(skipped, 'en-GB')} already on the board. The board was changed outside this window. It now shows those changes too.`,
   notDeleted: (name: string) =>
     `“${name}” was changed outside this window, so it was not deleted. Read it, and delete it again if you still want to.`,
   notReplaced:
@@ -57,13 +169,25 @@ export const messages = {
   emptyBody:
     'Add a system, import a bookmarks.html export, or load the sample. Links live in a local Markdown file and are not committed to git.',
   noMatches: 'Nothing matches this search.',
-  imported: (added: number, skipped: number) => `Imported ${added}. Skipped ${skipped} already on the board.`,
+  imported: (added: number, skipped: number) =>
+    `Imported ${number(added, 'en-GB')}. Skipped ${number(skipped, 'en-GB')} already on the board.`,
   nothingImported: 'No http(s) bookmarks found in that file.',
   replaceSample: 'Replace all systems of the local board with the sample?',
   file: 'Local file',
   gitignored: 'Git ignores this file. Only the program is in the repository.',
   handEdit: 'You can edit the Markdown by hand. Reload to pick up those edits.',
   format: 'Markdown format',
+  formatExample: `# Subject
+
+## System name
+id: system-name
+summary: What this is for
+note: Optional private note
+task: Optional task
+tags: one, two
+env: prod
+
+- [Console](https://example.com) role=console`,
   up: 'Move up',
   down: 'Move down',
   yes: 'Yes',
@@ -77,9 +201,12 @@ export const messages = {
   reservedField: 'That field name is reserved.',
   duplicateField: 'Field names have to be unique.',
   remove: 'Remove',
-  count: (n: number) => (n === 1 ? '1 system' : `${n} systems`),
+  count: (n: number) => (n === 1 ? '1 system' : `${number(n, 'en-GB')} systems`),
   noteOnCard: 'Note',
   close: 'Close',
+  tagsExample: 'ci, mail',
+  fieldExample: 'env',
+  urlExample: 'https://',
 }
 
-export type Messages = typeof messages
+export const MESSAGES: Record<Language, Messages> = { de, en }

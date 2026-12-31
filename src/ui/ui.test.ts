@@ -1,7 +1,7 @@
 // id: ADR-0006
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dashboardUrl, loadDashboard, saveDashboard } from '../api'
-import { BoardPage, navGroup, routes } from './index'
+import { dashboardUi, navGroup, navGroups, routes } from './index'
 
 describe('UI package of the dashboard', () => {
   afterEach(() => {
@@ -9,12 +9,18 @@ describe('UI package of the dashboard', () => {
   })
 
   it('exports the board as its one route and one group for the sidebar', () => {
-    expect(routes).toEqual([{ path: '', Page: BoardPage }])
+    expect(routes.map((route) => route.path)).toEqual([''])
     expect(navGroup).toEqual({
       id: 'dashboard',
       title: 'Dashboard',
       items: [{ id: 'dashboard-board', label: 'Board', href: '' }],
     })
+  })
+
+  it('exports the group in each language with the ids and hrefs of the one group', () => {
+    const places = (group: typeof navGroup) => [group.id, group.items.map((item) => [item.id, item.href])]
+    for (const group of [navGroups.de, navGroups.en]) expect(places(group)).toEqual(places(navGroup))
+    expect(dashboardUi.navGroups).toBe(navGroups)
   })
 
   it('calls the API under apiBase and never at a fixed origin', async () => {
