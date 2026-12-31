@@ -14,6 +14,8 @@ Registry login is `make login`. It reads `REGISTRY_USER` and `REGISTRY_TOKEN` an
 
 `publish-container` pushes every line of `publish-tags`. On the default branch that is `<version>-<run>` and `latest`. A manual publish from any other ref tags the version only and cleanup deletes nothing. `<version>` is the nearest v* tag on the commit, with the leading `v` removed. `<run>` is the GitHub run number. If that tag is missing, the publish fails and does not invent a version. After a successful default-branch push, `cleanup-container-versions` keeps the current published version and exactly one former, the next-lower run number on that line. One published version means it deletes nothing. Cleanup leaves a version that still has `latest` or any tag other than `MAJOR.MINOR.PATCH-<run>`. A missing GHCR package is an empty list. `latest` is a tag on the newest default-branch version, not another package version. A skipped or failed publish deletes nothing.
 
+`TAG_VERSION_FILE` names `package.json`. After a merge to the default branch that raises the version there, the CI job `release-tag` creates the tag `vX.Y.Z`. The tag starts no workflow.
+
 The app pipeline does not publish a GitHub release. `.github/workflows/publish-client.yml` comes from the template of `r-github-pipeline`. It publishes `@rbe/dashboard-client`.
 
 ## Divergences
