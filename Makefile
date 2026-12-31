@@ -87,6 +87,10 @@ RUN_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$(CURDIR)/data:/app/data:Z"
 INSTALL_LAUNCHER = 1
 LAUNCH_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$$(d="$${XDG_DATA_HOME:-$$HOME/.local/share}/$(NAME)"; mkdir -p "$$d"; printf '%s' "$$d"):/app/data:Z"
 
+# After a push to the default branch passed, the CI job release-tag tags the
+# version of this file, if it is higher than the newest v* tag.
+TAG_VERSION_FILE = package.json
+
 include .claude/skills/r-github-pipeline/sdlc.mk
 include .claude/skills/r-node/node.mk
 
