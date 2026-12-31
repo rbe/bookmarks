@@ -6,6 +6,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | --- | --- | --- |
 | ADR | An architecture decision record: one file that states a rule for every change, with the reason. | `docs/adr/` |
 | APM | The package tool that installs the skills from `rbe/ralfskills` into `.claude/skills/`, as `apm.yml` lists. | `apm.yml` |
+| assistant tool | One function of the board that the assistant of OrgMe can call. | `server/assistant-tools.mjs` |
 | board | The files that record open work and rules: the roadmap, the ADRs, the history files, and the glossary. | `docs/` |
 | board file | The one Markdown file `data/dashboard.md` that holds the systems and links of the user, which `src/markdown.ts` parses; `DASHBOARD_FILE` or `--file` selects another one. | `server/dashboard-api.mjs` |
 | bookmark import | The page action that reads a bookmarks HTML file of a browser and adds its folders as systems. | `src/bookmarks.ts` |

@@ -46,10 +46,11 @@ BUILD_CMD = set -eu; \
 	$(NODE_DEPS); \
 	$(NODE) npm run build; \
 	rm -rf build/dist; \
-	mkdir -p build/dist/server/bin build/dist/shared; \
+	mkdir -p build/dist/server/bin build/dist/shared build/dist/src; \
 	cp -R dist build/dist/dist; \
 	cp server/bin/dashboard.mjs build/dist/server/bin/; \
-	cp server/cli.mjs server/server.mjs server/dashboard-api.mjs server/subsystem.mjs server/tls-cert.mjs build/dist/server/; \
+	cp server/cli.mjs server/server.mjs server/dashboard-api.mjs server/subsystem.mjs server/tls-cert.mjs server/assistant-tools.mjs server/board-systems.mjs server/system-routes.mjs build/dist/server/; \
+	cp src/markdown.ts src/types.ts build/dist/src/; \
 	cp shared/openapi.json shared/validate.mjs build/dist/shared/; \
 	cp package.json build/dist/; \
 	$(THIS_MAKE) --no-print-directory image-ci

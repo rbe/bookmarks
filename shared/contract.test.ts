@@ -84,7 +84,13 @@ describe('dashboard contract', () => {
     expect(spec.components.securitySchemes).toEqual({
       bearer: expect.objectContaining({ type: 'http', scheme: 'bearer' }),
     })
-    expect(Object.keys(spec.paths)).toEqual(['/health', '/api/dashboard'])
+    expect(Object.keys(spec.paths)).toEqual([
+      '/health',
+      '/tools',
+      '/api/dashboard',
+      '/api/dashboard/systems',
+      '/api/dashboard/systems/{id}',
+    ])
     expect(Object.keys(spec.paths['/api/dashboard']).sort()).toEqual(['get', 'put'])
     expect(validateRequest('GET', undefined)).toBeNull()
     expect(validateRequest('PUT', { revision: '0a', markdown: '# Board\n' })).toBeNull()

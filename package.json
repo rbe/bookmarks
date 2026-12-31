@@ -1,6 +1,6 @@
 {
   "name": "dashboard",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Local markdown dashboard for systems and links",
   "type": "module",
   "bin": {
@@ -13,6 +13,9 @@
     "server/dashboard-api.mjs",
     "server/subsystem.mjs",
     "server/tls-cert.mjs",
+    "server/assistant-tools.mjs",
+    "server/board-systems.mjs",
+    "server/system-routes.mjs",
     "shared/openapi.json",
     "shared/validate.mjs",
     "dist",
@@ -38,7 +41,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
-    "@rbe/orgme-contract": "github:rbe/orgme-contract#v0.7.0",
+    "@rbe/orgme-contract": "github:rbe/orgme-contract#v0.14.0",
     "@rbe/orgme-ui": "github:rbe/orgme-ui#v0.1.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
