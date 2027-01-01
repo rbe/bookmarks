@@ -22,7 +22,7 @@ HOST_PORT ?= 8445
 # DEV_PORT is the port of the dev server that make dev of r-node starts.
 DEV_SERVER = 1
 DEV_PORT ?= 5173
-DATA_FILE ?= data/dashboard.md
+DATA_FILE ?= data/board.md
 DATA_ENV ?= BOOKMARKS_FILE
 API_PATH ?= /api/board
 SMOKE_NEEDLE ?= not for git

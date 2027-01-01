@@ -9,7 +9,7 @@ describe('bookmarks cli', () => {
     expect(parseBookmarksArgs([], {})).toEqual({
       host: '127.0.0.1',
       port: 4173,
-      file: path.resolve('data/dashboard.md'),
+      file: path.resolve('data/board.md'),
       cert: path.resolve('data/tls/cert.pem'),
       key: path.resolve('data/tls/key.pem'),
       help: false,

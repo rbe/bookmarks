@@ -86,7 +86,7 @@ describe('bookmarks as a subsystem of OrgMe', () => {
     expect(options).toMatchObject({
       host: '127.0.0.1',
       port: 4173,
-      file: path.join(dir, 'dashboard.md'),
+      file: path.join(dir, 'board.md'),
       cert: path.join(dir, 'tls', 'cert.pem'),
       key: path.join(dir, 'tls', 'key.pem'),
     })
@@ -116,7 +116,7 @@ describe('bookmarks as a subsystem of OrgMe', () => {
   it('refuses every route without the token and serves them with it', async () => {
     const folder = path.join(dir, 'bookmarks')
     mkdirSync(folder)
-    const store = createStore(path.join(folder, 'dashboard.md'))
+    const store = createStore(path.join(folder, 'board.md'))
     const pair = ensureServerCertificate({
       certPath: path.join(folder, 'tls', 'cert.pem'),
       keyPath: path.join(folder, 'tls', 'key.pem'),
@@ -165,7 +165,7 @@ describe('bookmarks as a subsystem of OrgMe', () => {
         body: JSON.stringify({ revision, markdown: '# Links\n' }),
       })
       expect(saved.status).toBe(200)
-      expect(readFileSync(path.join(folder, 'dashboard.md'), 'utf8')).toBe('# Links\n')
+      expect(readFileSync(path.join(folder, 'board.md'), 'utf8')).toBe('# Links\n')
 
       const page = await request(port, pair.cert, { pathname: '/', headers: auth })
       expect(page.status).toBe(200)
@@ -184,7 +184,7 @@ describe('bookmarks as a subsystem of OrgMe', () => {
       port: 0,
       cert: pair.cert,
       key: pair.key,
-      store: createStore(path.join(dir, 'dashboard.md')),
+      store: createStore(path.join(dir, 'board.md')),
       readAsset: () => null,
     })
     const { port } = server.address()
