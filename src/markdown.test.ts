@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import sample from '../examples/board.example.md?raw'
 import { blankSystem, parseBoard, sanitizeHref, serializeBoard } from './markdown'
 
-describe('markdown bookmarks', () => {
+describe('the Markdown of the board file', () => {
   it('reads the sample into systems with subjects, tasks, tags, and links', () => {
     const { systems } = parseBoard(sample)
     expect(systems.map((system) => system.id)).toEqual(['teamcity', 'sonar', 'webmail', 'bahn'])

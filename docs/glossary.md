@@ -10,7 +10,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | board | The files that record open work and rules: the roadmap, the ADRs, the history files, and the glossary. | `docs/` |
 | board file | The one Markdown file `data/dashboard.md` that holds the systems and links of the user, which `src/markdown.ts` parses; `BOOKMARKS_FILE` or `--file` selects another one. | `server/board-api.mjs` |
 | bookmark import | The page action that reads a bookmarks HTML file of a browser and adds its folders as systems. | `src/bookmarks.ts` |
-| bookmarks | The name of this project and of its command: a local Markdown board for systems and links. | `server/cli.mjs` |
+| bookmarks | The name of this project and of its command: a local Markdown board for systems and links, and not the bookmarks of a browser. | `server/cli.mjs` |
 | client | The package `@rbe/bookmarks-client`, which calls only the routes of the contract and ships to GitHub Packages. | `client/src/index.ts` |
 | contract | The file `shared/openapi.json`, which describes each route, each body, and each status of the HTTP API. | `shared/openapi.json` |
 | contract check | The Make target `make contract-check`, which checks the contract file against the OrgMe subsystem contract. | `Makefile` |
