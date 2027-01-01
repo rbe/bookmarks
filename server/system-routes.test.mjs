@@ -8,7 +8,7 @@ import { createStore } from './board-api.mjs'
 import { handleSystemRoute, isSystemRoute } from './system-routes.mjs'
 
 const BASE = '/api/board/systems'
-const BOARD = `<!-- local dashboard data; not for git -->
+const BOARD = `<!-- local board data; not for git -->
 
 Ask Kim before a change.
 
@@ -41,7 +41,7 @@ let store
 
 beforeEach(() => {
   folder = mkdtempSync(path.join(tmpdir(), 'bookmarks-systems-'))
-  store = createStore(path.join(folder, 'dashboard.md'))
+  store = createStore(path.join(folder, 'board.md'))
   store.write(BOARD)
 })
 
@@ -202,7 +202,7 @@ describe('a change of one system', () => {
   it('names no path of the machine when the disk refuses', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     writeFileSync(path.join(folder, 'file'), '')
-    const useStore = createStore(path.join(folder, 'file', 'dashboard.md'))
+    const useStore = createStore(path.join(folder, 'file', 'board.md'))
     const { status, body } = await call('GET', BASE, undefined, { useStore })
     expect(status).toBe(500)
     expect(JSON.stringify([body, log.mock.calls])).not.toContain(folder)

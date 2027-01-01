@@ -18,6 +18,13 @@ describe('the Markdown of the board file', () => {
     expect(systems[3].subject).toBe('Reise')
   })
 
+  it('reads a board file with the former first line and saves it with the new one', () => {
+    const former = '<!-- local dashboard data; not for git -->\n\n# Mail\n\n## Box\n'
+    const saved = serializeBoard(parseBoard(former))
+    expect(saved).toMatch(/^<!-- local board data; not for git -->\n\n# Mail\n\n## Box\n/)
+    expect(saved).not.toContain('dashboard')
+  })
+
   it('round-trips without dropping fields', () => {
     const board = parseBoard(sample)
     expect(parseBoard(serializeBoard(board))).toEqual(board)

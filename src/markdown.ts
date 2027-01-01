@@ -2,7 +2,9 @@ import type { Board, Link, SubjectHeading, System } from './types'
 
 export const RESERVED_FIELDS = new Set(['id', 'summary', 'note', 'task', 'tags', 'pinned', 'subject', 'name'])
 
-const HEADER = '<!-- local dashboard data; not for git -->'
+const HEADER = '<!-- local board data; not for git -->'
+/** The first line of a board file from before version 4.0.0. The next save replaces it with `HEADER`. */
+const FORMER_HEADER = '<!-- local dashboard data; not for git -->'
 const COMMENT_START = '<!--'
 const COMMENT_END = '-->'
 
@@ -234,7 +236,7 @@ export function parseBoard(markdown: string): Board {
   for (const item of splitItems(markdown)) {
     const line = item.trim()
     if (startsComment(item)) {
-      if (line !== HEADER) unknown.add(current ?? subject ?? header, item)
+      if (line !== HEADER && line !== FORMER_HEADER) unknown.add(current ?? subject ?? header, item)
     } else if (line.startsWith('# ')) {
       subject = openSubject(oneLine(line.slice(2)))
       current = null

@@ -10,7 +10,7 @@ import { writeDemoData } from './demo-data.mjs'
 import { DEMO_MARKER_FILE, NotADemoFolderError } from './demo-folder.mjs'
 
 let demo
-const board = () => path.join(demo, 'orgme', 'bookmarks', 'dashboard.md')
+const board = () => path.join(demo, 'orgme', 'bookmarks', 'board.md')
 const savedBoard = () => parseBoard(fs.readFileSync(board(), 'utf8'))
 const systems = () => savedBoard().systems
 

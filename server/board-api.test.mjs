@@ -1,9 +1,9 @@
 // id: ADR-0001
 // id: ADR-0002
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStore, handleBoardApi, revisionOf } from './board-api.mjs'
 
 function response() {
@@ -22,11 +22,43 @@ function response() {
   }
 }
 
+// id: ADR-0006
+describe('the former board file dashboard.md', () => {
+  let dir
+  const inDir = (name) => path.join(dir, name)
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'bookmarks-former-'))
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    writeFileSync(inDir('dashboard.md'), '# Mail\n')
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    rmSync(dir, { recursive: true })
+  })
+
+  it('gets the name board.md and keeps its text', () => {
+    expect(createStore(inDir('board.md')).read()).toBe('# Mail\n')
+    expect(readdirSync(dir)).toEqual(['board.md'])
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining(inDir('dashboard.md')))
+  })
+
+  it('stays when board.md exists', () => {
+    writeFileSync(inDir('board.md'), '# New\n')
+    expect(createStore(inDir('board.md')).read()).toBe('# New\n')
+    expect(readFileSync(inDir('dashboard.md'), 'utf8')).toBe('# Mail\n')
+  })
+
+  it('stays when the owner named a different file', () => {
+    createStore(inDir('links.md')).read()
+    expect(readFileSync(inDir('dashboard.md'), 'utf8')).toBe('# Mail\n')
+  })
+})
+
 describe('local bookmarks store', () => {
   it('creates a private file and writes markdown in place', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'bookmarks-'))
     try {
-      const file = path.join(dir, 'nested', 'dashboard.md')
+      const file = path.join(dir, 'nested', 'board.md')
       const store = createStore(file)
       expect(store.read()).toContain('not for git')
       expect(statSync(file).mode & 0o777).toBe(0o600)
@@ -65,7 +97,7 @@ describe('local bookmarks store', () => {
 // id: ADR-0002
 describe('a save that the disk refuses', () => {
   it('answers 500 with a fixed text and logs only the error code', async () => {
-    const full = Object.assign(new Error('ENOSPC: no space left on device, write /home/kim/dashboard.md.tmp'), {
+    const full = Object.assign(new Error('ENOSPC: no space left on device, write /home/kim/board.md.tmp'), {
       code: 'ENOSPC',
     })
     const store = {
@@ -104,7 +136,7 @@ describe('a save from a window with an older board', () => {
 
   function boardFile(markdown) {
     dirs.push(mkdtempSync(path.join(tmpdir(), 'bookmarks-')))
-    const store = createStore(path.join(dirs[0], 'dashboard.md'))
+    const store = createStore(path.join(dirs[0], 'board.md'))
     store.write(markdown)
     return store
   }

@@ -27,7 +27,7 @@ describe('UI package of Bookmarks', () => {
     expect(boardUrl('')).toBe('/api/board')
     expect(boardUrl('/api/subsystems/bookmarks/')).toBe('/api/subsystems/bookmarks/api/board')
     const fetchMock = vi.fn<(input: string) => Promise<Response>>(
-      async () => new Response(JSON.stringify({ path: '/data/dashboard.md', revision: '0a', markdown: '' })),
+      async () => new Response(JSON.stringify({ path: '/data/board.md', revision: '0a', markdown: '' })),
     )
     vi.stubGlobal('fetch', fetchMock)
     await loadBoard('/api/subsystems/bookmarks')

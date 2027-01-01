@@ -11,7 +11,7 @@ This project ships as a container image, with a manual publish.
 | Name                | bookmarks                                    |
 | Vite dev server     | http://127.0.0.1:5173 (`make dev`)           |
 | Podman HTTPS server | https://127.0.0.1:8445 (`make run`)          |
-| Data file           | `data/dashboard.md`                          |
+| Data file           | `data/board.md`                              |
 | Data env            | `BOOKMARKS_FILE`                             |
 | API                 | `/api/board`, contract `shared/openapi.json` |
 | Smoke needle        | `not for git`                                |
