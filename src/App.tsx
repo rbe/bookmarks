@@ -7,15 +7,15 @@ import { navGroups, routes } from './ui'
 
 const BoardRoute = routes[0].Page
 
-/** The group of the dashboard with links from the root of its own origin. */
+/** The group of Bookmarks with links from the root of its own origin. */
 function standaloneGroup(language: Language) {
   const group = navGroups[language]
   return { ...group, items: group.items.map((item) => ({ ...item, href: `/${item.href}` })) }
 }
 
 /**
- * The own application of the dashboard: the bar of the design package with
- * only the dashboard group (ADR-0026 decision 6 of rbe/orgme), and the
+ * The own application of Bookmarks: the bar of the design package with
+ * only the Bookmarks group (ADR-0026 decision 6 of rbe/orgme), and the
  * board on its own origin.
  */
 export function App() {
@@ -34,7 +34,7 @@ export function App() {
         <Sidebar
           brand={group.title}
           groups={[group]}
-          currentId="dashboard-board"
+          currentId="bookmarks-board"
           footer={<LanguageSwitch language={language} choose={choose} />}
         />
       )}

@@ -1,11 +1,11 @@
 // id: ADR-0001
 import { describe, expect, it } from 'vitest'
-import sample from '../examples/dashboard.example.md?raw'
-import { blankSystem, parseDashboard, sanitizeHref, serializeDashboard } from './markdown'
+import sample from '../examples/board.example.md?raw'
+import { blankSystem, parseBoard, sanitizeHref, serializeBoard } from './markdown'
 
-describe('markdown dashboard', () => {
+describe('markdown bookmarks', () => {
   it('reads the sample into systems with subjects, tasks, tags, and links', () => {
-    const { systems } = parseDashboard(sample)
+    const { systems } = parseBoard(sample)
     expect(systems.map((system) => system.id)).toEqual(['teamcity', 'sonar', 'webmail', 'bahn'])
     const teamcity = systems[0]
     expect(teamcity.subject).toBe('Development')
@@ -19,12 +19,12 @@ describe('markdown dashboard', () => {
   })
 
   it('round-trips without dropping fields', () => {
-    const board = parseDashboard(sample)
-    expect(parseDashboard(serializeDashboard(board))).toEqual(board)
+    const board = parseBoard(sample)
+    expect(parseBoard(serializeBoard(board))).toEqual(board)
   })
 
   it('shows no system of a comment and no unsafe link', () => {
-    const { systems } = parseDashboard(`
+    const { systems } = parseBoard(`
 <!--
 # Hidden
 ## Secret
@@ -50,7 +50,7 @@ summary: stays
   })
 
   it('keeps parentheses inside urls', () => {
-    const { systems } = parseDashboard(`
+    const { systems } = parseBoard(`
 # Docs
 
 ## Wiki
@@ -105,7 +105,7 @@ buy a map
 
 describe('text that the page does not know', () => {
   it('keeps each hand-written line when the page saves the board', () => {
-    const saved = serializeDashboard(parseDashboard(HAND_WRITTEN))
+    const saved = serializeBoard(parseBoard(HAND_WRITTEN))
     const rewritten = ['note: old', 'NOTE: also this']
     for (const line of HAND_WRITTEN.split('\n').filter((item) => !rewritten.includes(item))) {
       expect(saved.split('\n')).toContain(line)
@@ -114,7 +114,7 @@ describe('text that the page does not know', () => {
   })
 
   it('leaves the text where it belongs, and changes nothing at the next save', () => {
-    const board = parseDashboard(HAND_WRITTEN)
+    const board = parseBoard(HAND_WRITTEN)
     expect(board.systems.map((system) => system.name)).toEqual(['Mail', 'Rail'])
     expect(board.header).toMatch(/^Moved from the wiki\.\n\n<!-- two lines\n\n# Hidden\n-->$/)
     expect(board.subjects.map(({ name, text }) => [name, text])).toEqual([
@@ -123,14 +123,14 @@ describe('text that the page does not know', () => {
       ['Travel', ''],
       ['Later', 'buy a map'],
     ])
-    const saved = serializeDashboard(board)
+    const saved = serializeBoard(board)
     expect(saved.match(/^# .*/gm)).toEqual(['# Hidden', '# Office <!-- my desk -->', '# Ideas', '# Travel', '# Later'])
-    expect(serializeDashboard(parseDashboard(saved))).toBe(saved)
+    expect(serializeBoard(parseBoard(saved))).toBe(saved)
   })
 
   it('writes a heading that lost its last system only when it has text', () => {
-    const board = parseDashboard('# A\n\nkeep\n\n## One\n\n# B\n\n## Two\n')
-    expect(serializeDashboard({ ...board, systems: [] })).toMatch(/-->\n\n# A\n\nkeep\n$/)
+    const board = parseBoard('# A\n\nkeep\n\n## One\n\n# B\n\n## Two\n')
+    expect(serializeBoard({ ...board, systems: [] })).toMatch(/-->\n\n# A\n\nkeep\n$/)
   })
 
   it('hides no system behind a comment sign in a typed text', () => {
@@ -148,12 +148,12 @@ describe('text that the page does not know', () => {
       links: [{ label: text, href: 'https://mail.example/!--', role: '<!--' }],
     }
     const wiki = { ...blankSystem(), id: 'wiki', name: 'Wiki', subject: 'Office', links: [] }
-    const { systems } = parseDashboard(serializeDashboard({ header: '', subjects: [], systems: [typed, wiki] }))
+    const { systems } = parseBoard(serializeBoard({ header: '', subjects: [], systems: [typed, wiki] }))
     expect(systems).toEqual([typed, wiki])
   })
 
   it('ends a comment that has no end, so the systems behind it stay visible', () => {
-    const board = parseDashboard('# Office\n\n## Mail\n<!-- call Anna\n\n## Wiki\n')
+    const board = parseBoard('# Office\n\n## Mail\n<!-- call Anna\n\n## Wiki\n')
     expect(board.systems.map((system) => [system.name, system.text])).toEqual([
       ['Mail', '<!-- call Anna -->'],
       ['Wiki', ''],
@@ -161,20 +161,20 @@ describe('text that the page does not know', () => {
   })
 
   it('hides no system between an open comment and an arrow in a note', () => {
-    const board = parseDashboard('## Mail\n<!-- call Anna\n\n## Wiki\n\n## Print\nnote: mail --> print\n')
+    const board = parseBoard('## Mail\n<!-- call Anna\n\n## Wiki\n\n## Print\nnote: mail --> print\n')
     expect(board.systems.map((system) => system.name)).toEqual(['Mail', 'Wiki', 'Print'])
   })
 
   it('keeps a value that says nothing or says the opposite, and a field named constructor', () => {
-    const saved = serializeDashboard(parseDashboard('## Mail\npinned: yes\npinned: no\ntags: ,\nconstructor: Acme\n'))
+    const saved = serializeBoard(parseBoard('## Mail\npinned: yes\npinned: no\ntags: ,\nconstructor: Acme\n'))
     expect(saved).toContain('pinned: true\nconstructor: Acme\n\npinned: no\ntags: ,\n')
-    expect(serializeDashboard(parseDashboard(saved))).toBe(saved)
+    expect(serializeBoard(parseBoard(saved))).toBe(saved)
   })
 
   it('reads a label with brackets or a role sign as it was typed', () => {
     const links = ['a [b]', 'docs role=x', 'a](b'].map((label) => ({ label, href: 'https://a.example/', role: '' }))
     const system = { ...blankSystem(), id: 'a', name: 'A', subject: 'S', links }
-    const { systems } = parseDashboard(serializeDashboard({ header: '', subjects: [], systems: [system] }))
+    const { systems } = parseBoard(serializeBoard({ header: '', subjects: [], systems: [system] }))
     expect(systems[0].links.map((link) => link.label)).toEqual(['a [b]', 'docs role=x', 'a(b'])
   })
 })

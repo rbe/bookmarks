@@ -7,10 +7,10 @@ const MAX_CHARS = 1_000_000
 const HEADER = '<!-- local dashboard data; not for git -->\n'
 
 // An input that the store refuses.
-export class DashboardInputError extends Error {}
+export class BoardInputError extends Error {}
 
 // The file changed since the revision that the writer names.
-export class DashboardConflictError extends Error {}
+export class BoardConflictError extends Error {}
 
 /** Names the content of the board file. */
 export function revisionOf(markdown) {
@@ -28,8 +28,8 @@ export function createStore(file) {
       return fs.readFileSync(file, 'utf8')
     },
     write(markdown) {
-      if (typeof markdown !== 'string') throw new DashboardInputError('invalid-markdown')
-      if (markdown.length > MAX_CHARS) throw new DashboardInputError('too-large')
+      if (typeof markdown !== 'string') throw new BoardInputError('invalid-markdown')
+      if (markdown.length > MAX_CHARS) throw new BoardInputError('too-large')
       fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
       const text = markdown.endsWith('\n') ? markdown : `${markdown}\n`
       const tmp = `${file}.tmp`
@@ -40,14 +40,14 @@ export function createStore(file) {
     },
     /** Writes only when the file still has `revision`. Nothing runs between the check and the write. */
     replace(markdown, revision) {
-      if (revision !== revisionOf(this.read())) throw new DashboardConflictError('conflict')
+      if (revision !== revisionOf(this.read())) throw new BoardConflictError('conflict')
       return this.write(markdown)
     },
   }
 }
 
 export const store = createStore(
-  process.env.DASHBOARD_FILE ? path.resolve(process.env.DASHBOARD_FILE) : path.resolve('data/dashboard.md'),
+  process.env.BOOKMARKS_FILE ? path.resolve(process.env.BOOKMARKS_FILE) : path.resolve('data/dashboard.md'),
 )
 
 function send(res, method, code, body) {
@@ -77,10 +77,10 @@ function putResult(raw, activeStore) {
   try {
     return { status: 200, body: { ok: true, revision: activeStore.replace(payload.markdown, payload.revision) } }
   } catch (error) {
-    if (error instanceof DashboardConflictError) return { status: 409, body: { error: 'conflict' } }
-    if (error instanceof DashboardInputError) return { status: 400, body: { error: 'invalid-markdown' } }
+    if (error instanceof BoardConflictError) return { status: 409, body: { error: 'conflict' } }
+    if (error instanceof BoardInputError) return { status: 400, body: { error: 'invalid-markdown' } }
     // The text of an fs error holds an absolute path, so only its code is logged.
-    console.error(`Dashboard: write failed (${error.code ?? error.name})`)
+    console.error(`Bookmarks: write failed (${error.code ?? error.name})`)
     return { status: 500, body: { error: 'write-failed' } }
   }
 }
@@ -103,7 +103,7 @@ export function readBody(req) {
   })
 }
 
-export function handleDashboardApi(req, res, activeStore = store) {
+export function handleBoardApi(req, res, activeStore = store) {
   if (req.method === 'GET') {
     let body
     try {

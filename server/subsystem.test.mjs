@@ -5,8 +5,8 @@ import https from 'node:https'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applySubsystemFolder, parseDashboardArgs } from './cli.mjs'
-import { createStore } from './dashboard-api.mjs'
+import { applySubsystemFolder, parseBookmarksArgs } from './cli.mjs'
+import { createStore } from './board-api.mjs'
 import { startServer } from './server.mjs'
 import { assistantTools } from './assistant-tools.mjs'
 import { hasBearerToken, healthBody, loadToken, packageVersion } from './subsystem.mjs'
@@ -28,11 +28,11 @@ function request(port, ca, { method = 'GET', pathname = '/', headers = {}, body 
   })
 }
 
-describe('dashboard as a subsystem of OrgMe', () => {
+describe('bookmarks as a subsystem of OrgMe', () => {
   let dir
 
   beforeEach(() => {
-    dir = mkdtempSync(path.join(tmpdir(), 'dashboard-subsystem-'))
+    dir = mkdtempSync(path.join(tmpdir(), 'bookmarks-subsystem-'))
   })
 
   afterEach(() => {
@@ -78,11 +78,11 @@ describe('dashboard as a subsystem of OrgMe', () => {
     const env = {
       ORGME_SUBSYSTEM_DIR: dir,
       PORT: '9999',
-      DASHBOARD_FILE: '/elsewhere.md',
-      DASHBOARD_TLS_CERT: '/elsewhere/cert.pem',
-      DASHBOARD_TLS_KEY: '/elsewhere/key.pem',
+      BOOKMARKS_FILE: '/elsewhere.md',
+      BOOKMARKS_TLS_CERT: '/elsewhere/cert.pem',
+      BOOKMARKS_TLS_KEY: '/elsewhere/key.pem',
     }
-    const options = applySubsystemFolder(parseDashboardArgs(['--host', '0.0.0.0', '--port', '1234'], env), env)
+    const options = applySubsystemFolder(parseBookmarksArgs(['--host', '0.0.0.0', '--port', '1234'], env), env)
     expect(options).toMatchObject({
       host: '127.0.0.1',
       port: 4173,
@@ -93,7 +93,7 @@ describe('dashboard as a subsystem of OrgMe', () => {
   })
 
   it('keeps the flags without ORGME_SUBSYSTEM_DIR', () => {
-    const options = applySubsystemFolder(parseDashboardArgs(['--host', '0.0.0.0', '--port', '1234'], {}), {})
+    const options = applySubsystemFolder(parseBookmarksArgs(['--host', '0.0.0.0', '--port', '1234'], {}), {})
     expect(options).toMatchObject({ host: '0.0.0.0', port: 1234 })
   })
 
@@ -110,11 +110,11 @@ describe('dashboard as a subsystem of OrgMe', () => {
 
   it('answers GET /health with the name, the version of package.json, contract 4, and tools', () => {
     const version = packageVersion()
-    expect(healthBody(version)).toEqual({ name: 'dashboard', version, contract: 4, tools: true })
+    expect(healthBody(version)).toEqual({ name: 'bookmarks', version, contract: 4, tools: true })
   })
 
   it('refuses every route without the token and serves them with it', async () => {
-    const folder = path.join(dir, 'dashboard')
+    const folder = path.join(dir, 'bookmarks')
     mkdirSync(folder)
     const store = createStore(path.join(folder, 'dashboard.md'))
     const pair = ensureServerCertificate({
@@ -134,7 +134,7 @@ describe('dashboard as a subsystem of OrgMe', () => {
     const { port } = server.address()
     const auth = { authorization: `Bearer ${TOKEN}` }
     try {
-      for (const pathname of ['/health', '/tools', '/api/dashboard', '/api/dashboard/systems', '/']) {
+      for (const pathname of ['/health', '/tools', '/api/board', '/api/board/systems', '/']) {
         const refused = await request(port, pair.cert, { pathname })
         expect(refused.status).toBe(401)
         expect(refused.headers['www-authenticate']).toBe('Bearer')
@@ -144,23 +144,23 @@ describe('dashboard as a subsystem of OrgMe', () => {
 
       const health = await request(port, pair.cert, { pathname: '/health', headers: auth })
       expect(health.status).toBe(200)
-      expect(JSON.parse(health.body)).toEqual({ name: 'dashboard', version: '1.2.3', contract: 4, tools: true })
+      expect(JSON.parse(health.body)).toEqual({ name: 'bookmarks', version: '1.2.3', contract: 4, tools: true })
 
       const tools = await request(port, pair.cert, { pathname: '/tools', headers: auth })
       expect(JSON.parse(tools.body)).toEqual({ tools: assistantTools })
       const added = await request(port, pair.cert, {
         method: 'POST',
-        pathname: '/api/dashboard/systems',
+        pathname: '/api/board/systems',
         headers: { ...auth, 'content-type': 'application/json' },
         body: JSON.stringify({ name: 'Mail' }),
       })
       expect([added.status, JSON.parse(added.body)]).toEqual([201, { id: 'mail', name: 'Mail', subject: 'General' }])
 
-      const read = await request(port, pair.cert, { pathname: '/api/dashboard', headers: auth })
+      const read = await request(port, pair.cert, { pathname: '/api/board', headers: auth })
       const { revision } = JSON.parse(read.body)
       const saved = await request(port, pair.cert, {
         method: 'PUT',
-        pathname: '/api/dashboard',
+        pathname: '/api/board',
         headers: { ...auth, 'content-type': 'application/json' },
         body: JSON.stringify({ revision, markdown: '# Links\n' }),
       })

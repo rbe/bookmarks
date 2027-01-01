@@ -5,17 +5,17 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { importBookmarks, parseBookmarks } from '../../src/bookmarks'
-import { parseDashboard, serializeDashboard } from '../../src/markdown'
+import { parseBoard, serializeBoard } from '../../src/markdown'
 import { writeDemoData } from './demo-data.mjs'
 import { DEMO_MARKER_FILE, NotADemoFolderError } from './demo-folder.mjs'
 
 let demo
-const board = () => path.join(demo, 'orgme', 'dashboard', 'dashboard.md')
-const savedBoard = () => parseDashboard(fs.readFileSync(board(), 'utf8'))
+const board = () => path.join(demo, 'orgme', 'bookmarks', 'dashboard.md')
+const savedBoard = () => parseBoard(fs.readFileSync(board(), 'utf8'))
 const systems = () => savedBoard().systems
 
 beforeEach(() => {
-  demo = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-demo-'))
+  demo = fs.mkdtempSync(path.join(os.tmpdir(), 'bookmarks-demo-'))
   writeDemoData(demo)
 })
 
@@ -24,7 +24,7 @@ afterEach(() => fs.rmSync(demo, { recursive: true, force: true }))
 describe('the demo board', () => {
   it('keeps every system and link when the page saves it', () => {
     expect(systems()).toHaveLength(10)
-    expect(parseDashboard(serializeDashboard(savedBoard()))).toEqual(savedBoard())
+    expect(parseBoard(serializeBoard(savedBoard()))).toEqual(savedBoard())
   })
 
   it('has pinned systems, several subjects, and a system without a link', () => {
@@ -42,7 +42,7 @@ describe('the demo board', () => {
 
 describe('the bookmark file to import', () => {
   it('brings three new links and one that the board has', () => {
-    const html = fs.readFileSync(path.join(demo, 'to-import', 'dashboard', 'lesezeichen.html'), 'utf8')
+    const html = fs.readFileSync(path.join(demo, 'to-import', 'bookmarks', 'lesezeichen.html'), 'utf8')
     expect(parseBookmarks(html)).toHaveLength(4)
     expect(importBookmarks(parseBookmarks(html), systems())).toMatchObject({ added: 3, skipped: 1 })
   })

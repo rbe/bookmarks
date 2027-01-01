@@ -38,7 +38,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/dashboard": {
+    "/api/board": {
         parameters: {
             query?: never;
             header?: never;
@@ -46,9 +46,9 @@ export interface paths {
             cookie?: never;
         };
         /** Read the board file */
-        get: operations["getDashboard"];
+        get: operations["getBoard"];
         /** Replace the board file, when it still has the revision that the caller read */
-        put: operations["putDashboard"];
+        put: operations["putBoard"];
         post?: never;
         delete?: never;
         options?: never;
@@ -56,7 +56,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/dashboard/systems": {
+    "/api/board/systems": {
         parameters: {
             query?: never;
             header?: never;
@@ -74,7 +74,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/dashboard/systems/{id}": {
+    "/api/board/systems/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -96,18 +96,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        DashboardFile: {
+        BoardFile: {
             path: string;
             /** @description Names this content of the file. It changes with each change of the file, also one by hand. */
             revision: string;
             markdown: string;
         };
-        DashboardWrite: {
+        BoardWrite: {
             /** @description The revision of the board that the caller read and changed. */
             revision: string;
             markdown: string;
         };
-        DashboardSaved: {
+        BoardSaved: {
             /** @enum {boolean} */
             ok: true;
             /** @description The revision of the saved board. */
@@ -135,7 +135,7 @@ export interface components {
         };
         Health: {
             /** @enum {string} */
-            name: "dashboard";
+            name: "bookmarks";
             version: string;
             /** @enum {integer} */
             contract: 4;
@@ -303,7 +303,7 @@ export interface operations {
             };
         };
     };
-    getDashboard: {
+    getBoard: {
         parameters: {
             query?: never;
             header?: never;
@@ -318,7 +318,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DashboardFile"];
+                    "application/json": components["schemas"]["BoardFile"];
                 };
             };
             /** @description The token file is set and the request has no valid bearer token. */
@@ -342,7 +342,7 @@ export interface operations {
             };
         };
     };
-    putDashboard: {
+    putBoard: {
         parameters: {
             query?: never;
             header?: never;
@@ -351,7 +351,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DashboardWrite"];
+                "application/json": components["schemas"]["BoardWrite"];
             };
         };
         responses: {
@@ -361,7 +361,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DashboardSaved"];
+                    "application/json": components["schemas"]["BoardSaved"];
                 };
             };
             /** @description The body was not JSON, was too large to read, named no revision, or was not markdown the server can store. */

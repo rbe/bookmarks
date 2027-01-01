@@ -3,32 +3,32 @@ import net from 'node:net'
 import type { components } from '../../shared/schema.ts'
 import { validateRequest, validateResponse } from '../../shared/validate.mjs'
 
-export type DashboardFile = components['schemas']['DashboardFile']
-export type DashboardWrite = components['schemas']['DashboardWrite']
-export type DashboardSaved = components['schemas']['DashboardSaved']
-export type DashboardProblem =
+export type BoardFile = components['schemas']['BoardFile']
+export type BoardWrite = components['schemas']['BoardWrite']
+export type BoardSaved = components['schemas']['BoardSaved']
+export type BoardProblem =
   | components['schemas']['ReadFailed']
   | components['schemas']['WriteFailed']
   | components['schemas']['WriteConflict']
   | components['schemas']['SaveFailed']
   | components['schemas']['MethodNotAllowed']
 
-export class DashboardClientError extends Error {
+export class BookmarksClientError extends Error {
   readonly status: number
-  readonly body: DashboardProblem
+  readonly body: BoardProblem
 
-  constructor(status: number, body: DashboardProblem) {
+  constructor(status: number, body: BoardProblem) {
     super(body.error)
-    this.name = 'DashboardClientError'
+    this.name = 'BookmarksClientError'
     this.status = status
     this.body = body
   }
 }
 
-export type DashboardClient = {
-  getDashboard(): Promise<DashboardFile>
-  /** Rejects with a DashboardClientError of status 409 when the board changed since `revision`. */
-  putDashboard(markdown: string, revision: string): Promise<DashboardSaved>
+export type BookmarksClient = {
+  getBoard(): Promise<BoardFile>
+  /** Rejects with a BookmarksClientError of status 409 when the board changed since `revision`. */
+  putBoard(markdown: string, revision: string): Promise<BoardSaved>
 }
 
 function headerRecord(headers: RequestInit['headers']) {
@@ -41,7 +41,7 @@ function headerRecord(headers: RequestInit['headers']) {
 export function fetchWithCertificate(ca: string): typeof fetch {
   return (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url)
-    if (url.protocol !== 'https:') throw new Error('The dashboard certificate is only used with https')
+    if (url.protocol !== 'https:') throw new Error('The Bookmarks certificate is only used with https')
     const body = typeof init?.body === 'string' ? init.body : undefined
     const payload = await new Promise<{ status: number; type: string; text: string }>((resolve, reject) => {
       const request = https.request(
@@ -90,9 +90,9 @@ async function call(
   fetchImpl: typeof fetch,
   baseUrl: string,
   method: 'GET' | 'PUT',
-  payload?: DashboardWrite,
-): Promise<DashboardFile | DashboardSaved> {
-  const response = await fetchImpl(`${baseUrl}/api/dashboard`, {
+  payload?: BoardWrite,
+): Promise<BoardFile | BoardSaved> {
+  const response = await fetchImpl(`${baseUrl}/api/board`, {
     method,
     headers: payload ? { 'content-type': 'application/json' } : undefined,
     body: payload ? JSON.stringify(payload) : undefined,
@@ -100,26 +100,26 @@ async function call(
   const body = await readBody(response)
   const problem = validateResponse(method, response.status, body)
   if (problem) throw new Error(`Response does not match the OpenAPI spec: ${problem}`)
-  if (response.status === 200) return body as DashboardFile | DashboardSaved
-  throw new DashboardClientError(response.status, body as DashboardProblem)
+  if (response.status === 200) return body as BoardFile | BoardSaved
+  throw new BookmarksClientError(response.status, body as BoardProblem)
 }
 
-export function createDashboardClient(options: {
+export function createBookmarksClient(options: {
   baseUrl: string
   fetch?: typeof fetch
   ca?: string
-}): DashboardClient {
+}): BookmarksClient {
   const baseUrl = options.baseUrl.replace(/\/$/, '')
   const fetchImpl = options.fetch ?? (options.ca ? fetchWithCertificate(options.ca) : globalThis.fetch)
   return {
-    getDashboard() {
-      return call(fetchImpl, baseUrl, 'GET') as Promise<DashboardFile>
+    getBoard() {
+      return call(fetchImpl, baseUrl, 'GET') as Promise<BoardFile>
     },
-    async putDashboard(markdown: string, revision: string) {
-      const payload: DashboardWrite = { revision, markdown }
+    async putBoard(markdown: string, revision: string) {
+      const payload: BoardWrite = { revision, markdown }
       const problem = validateRequest('PUT', payload)
       if (problem) throw new Error(`Request does not match the OpenAPI spec: ${problem}`)
-      return call(fetchImpl, baseUrl, 'PUT', payload) as Promise<DashboardSaved>
+      return call(fetchImpl, baseUrl, 'PUT', payload) as Promise<BoardSaved>
     },
   }
 }

@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Dashboard",
+    "title": "Bookmarks",
     "version": "2.2.0",
-    "description": "HTTP API for the local markdown dashboard, a subsystem of OrgMe (docs/adr/ADR-0006.md). On its own the server listens with HTTPS on 127.0.0.1 unless --host is set, and it has no token. Under OrgMe, ORGME_SUBSYSTEM_DIR makes it listen with HTTPS only on 127.0.0.1:4173 with the certificate tls/cert.pem and the key tls/key.pem of that folder, and ORGME_TOKEN_FILE makes every route require the bearer token."
+    "description": "HTTP API of Bookmarks, a local Markdown board and a subsystem of OrgMe (docs/adr/ADR-0006.md). On its own the server listens with HTTPS on 127.0.0.1 unless --host is set, and it has no token. Under OrgMe, ORGME_SUBSYSTEM_DIR makes it listen with HTTPS only on 127.0.0.1:4173 with the certificate tls/cert.pem and the key tls/key.pem of that folder, and ORGME_TOKEN_FILE makes every route require the bearer token."
   },
   "servers": [
     {
@@ -107,9 +107,9 @@
         }
       }
     },
-    "/api/dashboard": {
+    "/api/board": {
       "get": {
-        "operationId": "getDashboard",
+        "operationId": "getBoard",
         "summary": "Read the board file",
         "responses": {
           "200": {
@@ -117,7 +117,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardFile"
+                  "$ref": "#/components/schemas/BoardFile"
                 }
               }
             }
@@ -153,14 +153,14 @@
         }
       },
       "put": {
-        "operationId": "putDashboard",
+        "operationId": "putBoard",
         "summary": "Replace the board file, when it still has the revision that the caller read",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DashboardWrite"
+                "$ref": "#/components/schemas/BoardWrite"
               }
             }
           }
@@ -171,7 +171,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardSaved"
+                  "$ref": "#/components/schemas/BoardSaved"
                 }
               }
             }
@@ -227,7 +227,7 @@
         }
       }
     },
-    "/api/dashboard/systems": {
+    "/api/board/systems": {
       "get": {
         "operationId": "listSystems",
         "summary": "The systems of the board in the order of the file",
@@ -394,7 +394,7 @@
         }
       }
     },
-    "/api/dashboard/systems/{id}": {
+    "/api/board/systems/{id}": {
       "put": {
         "operationId": "changeSystem",
         "summary": "Change the given fields of one system",
@@ -562,7 +562,7 @@
   },
   "components": {
     "schemas": {
-      "DashboardFile": {
+      "BoardFile": {
         "type": "object",
         "additionalProperties": false,
         "required": ["path", "revision", "markdown"],
@@ -579,7 +579,7 @@
           }
         }
       },
-      "DashboardWrite": {
+      "BoardWrite": {
         "type": "object",
         "required": ["revision", "markdown"],
         "properties": {
@@ -593,7 +593,7 @@
           }
         }
       },
-      "DashboardSaved": {
+      "BoardSaved": {
         "type": "object",
         "additionalProperties": false,
         "required": ["ok", "revision"],
@@ -670,7 +670,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "enum": ["dashboard"]
+            "enum": ["bookmarks"]
           },
           "version": {
             "type": "string"

@@ -1,6 +1,6 @@
 // id: ADR-0002
 import { describe, expect, it, vi } from 'vitest'
-import { createDashboardClient, DashboardClientError } from './index.ts'
+import { createBookmarksClient, BookmarksClientError } from './index.ts'
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -9,24 +9,24 @@ function jsonResponse(status: number, body: unknown) {
   })
 }
 
-describe('dashboard client', () => {
+describe('bookmarks client', () => {
   it('validates the request before sending and the reply after it arrives', async () => {
     const fetch = vi.fn(async () => jsonResponse(200, { ok: true, revision: '0b' }))
-    const client = createDashboardClient({ baseUrl: 'https://board.example', fetch })
-    await expect(client.putDashboard('x'.repeat(1_000_001), '0a')).rejects.toThrow(/OpenAPI spec/)
+    const client = createBookmarksClient({ baseUrl: 'https://board.example', fetch })
+    await expect(client.putBoard('x'.repeat(1_000_001), '0a')).rejects.toThrow(/OpenAPI spec/)
     expect(fetch).not.toHaveBeenCalled()
 
     fetch.mockResolvedValueOnce(
       jsonResponse(200, { path: '/board.md', revision: '0a', markdown: '# Hi\n', extra: true }),
     )
-    await expect(client.getDashboard()).rejects.toThrow(/OpenAPI spec/)
+    await expect(client.getBoard()).rejects.toThrow(/OpenAPI spec/)
 
     fetch.mockResolvedValueOnce(jsonResponse(400, { error: 'invalid-markdown' }))
-    await expect(client.putDashboard('# Hi\n', '0a')).rejects.toBeInstanceOf(DashboardClientError)
+    await expect(client.putBoard('# Hi\n', '0a')).rejects.toBeInstanceOf(BookmarksClientError)
 
     fetch.mockResolvedValueOnce(jsonResponse(200, { ok: true, revision: '0b' }))
-    await expect(client.putDashboard('# Hi\n', '0a')).resolves.toEqual({ ok: true, revision: '0b' })
-    expect(fetch).toHaveBeenCalledWith('https://board.example/api/dashboard', {
+    await expect(client.putBoard('# Hi\n', '0a')).resolves.toEqual({ ok: true, revision: '0b' })
+    expect(fetch).toHaveBeenCalledWith('https://board.example/api/board', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ revision: '0a', markdown: '# Hi\n' }),
@@ -35,9 +35,9 @@ describe('dashboard client', () => {
 
   it('rejects a reply that is not JSON', async () => {
     const fetch = vi.fn(async () => new Response('nope', { status: 200 }))
-    const client = createDashboardClient({ baseUrl: 'https://board.example/', fetch })
-    await expect(client.getDashboard()).rejects.toThrow(/not JSON/)
-    expect(fetch).toHaveBeenCalledWith('https://board.example/api/dashboard', {
+    const client = createBookmarksClient({ baseUrl: 'https://board.example/', fetch })
+    await expect(client.getBoard()).rejects.toThrow(/not JSON/)
+    expect(fetch).toHaveBeenCalledWith('https://board.example/api/board', {
       method: 'GET',
       headers: undefined,
       body: undefined,

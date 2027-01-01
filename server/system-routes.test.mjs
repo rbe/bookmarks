@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createStore } from './dashboard-api.mjs'
+import { createStore } from './board-api.mjs'
 import { handleSystemRoute, isSystemRoute } from './system-routes.mjs'
 
-const BASE = '/api/dashboard/systems'
+const BASE = '/api/board/systems'
 const BOARD = `<!-- local dashboard data; not for git -->
 
 Ask Kim before a change.
@@ -40,7 +40,7 @@ let folder
 let store
 
 beforeEach(() => {
-  folder = mkdtempSync(path.join(tmpdir(), 'dashboard-systems-'))
+  folder = mkdtempSync(path.join(tmpdir(), 'bookmarks-systems-'))
   store = createStore(path.join(folder, 'dashboard.md'))
   store.write(BOARD)
 })
@@ -211,6 +211,6 @@ describe('a change of one system', () => {
 
 it('knows its paths and refuses another method', async () => {
   expect([BASE, `${BASE}/a`].map(isSystemRoute)).toEqual([true, true])
-  expect(['/api/dashboard', `${BASE}/`, `${BASE}/a/b`].map(isSystemRoute)).toEqual([false, false, false])
+  expect(['/api/board', `${BASE}/`, `${BASE}/a/b`].map(isSystemRoute)).toEqual([false, false, false])
   expect(await call('PATCH', `${BASE}/webmail`)).toEqual({ status: 405, body: { error: 'method' } })
 })

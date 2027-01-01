@@ -1,6 +1,6 @@
 import { importBookmarks } from './bookmarks'
 import { moveWithinSubject } from './group'
-import { serializeDashboard, uniqueId } from './markdown'
+import { serializeBoard, uniqueId } from './markdown'
 import type { System } from './types'
 
 /** A change that would remove what was changed outside this window. */
@@ -30,7 +30,7 @@ function withCurrentId(seen: System): System {
 }
 
 function sameBoard(left: System[], right: System[]): boolean {
-  const written = (systems: System[]) => serializeDashboard({ header: '', subjects: [], systems })
+  const written = (systems: System[]) => serializeBoard({ header: '', subjects: [], systems })
   return written(left) === written(right)
 }
 

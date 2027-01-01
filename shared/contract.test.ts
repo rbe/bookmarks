@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { createDashboardClient } from '../client/src/index.ts'
-import { createStore, handleDashboardApi } from '../server/dashboard-api.mjs'
+import { createBookmarksClient } from '../client/src/index.ts'
+import { createStore, handleBoardApi } from '../server/board-api.mjs'
 import { startServer } from '../server/server.mjs'
 import { generateSelfSignedCertificate } from '../server/tls-cert.mjs'
 import { validateRequest, validateResponse } from './validate.mjs'
@@ -63,11 +63,11 @@ async function finish(res: { writableEnded: boolean }) {
   }
 }
 
-describe('dashboard contract', () => {
+describe('bookmarks contract', () => {
   const spec = JSON.parse(readFileSync(path.join(repo, 'shared', 'openapi.json'), 'utf8'))
 
   it('commits types generated from the OpenAPI document', () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-schema-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'bookmarks-schema-'))
     try {
       const out = path.join(dir, 'schema.ts')
       execFileSync(process.execPath, [generator(), path.join(repo, 'shared', 'openapi.json'), '-o', out], {
@@ -87,11 +87,11 @@ describe('dashboard contract', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/health',
       '/tools',
-      '/api/dashboard',
-      '/api/dashboard/systems',
-      '/api/dashboard/systems/{id}',
+      '/api/board',
+      '/api/board/systems',
+      '/api/board/systems/{id}',
     ])
-    expect(Object.keys(spec.paths['/api/dashboard']).sort()).toEqual(['get', 'put'])
+    expect(Object.keys(spec.paths['/api/board']).sort()).toEqual(['get', 'put'])
     expect(validateRequest('GET', undefined)).toBeNull()
     expect(validateRequest('PUT', { revision: '0a', markdown: '# Board\n' })).toBeNull()
     expect(validateRequest('PUT', { markdown: '# Board\n' })).toMatch(/missing revision/)
@@ -103,17 +103,17 @@ describe('dashboard contract', () => {
   })
 
   it('checks server replies and client calls against the spec', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-contract-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'bookmarks-contract-'))
     const file = path.join(dir, 'board.md')
     const store = createStore(file)
     try {
       const read = response()
-      handleDashboardApi({ method: 'GET' }, read, store)
+      handleBoardApi({ method: 'GET' }, read, store)
       expect(read.statusCode).toBe(200)
       expect(validateResponse('GET', read.statusCode, JSON.parse(read.body))).toBeNull()
 
       const failed = response()
-      handleDashboardApi({ method: 'GET' }, failed, {
+      handleBoardApi({ method: 'GET' }, failed, {
         file,
         read() {
           throw new Error('nope')
@@ -122,12 +122,12 @@ describe('dashboard contract', () => {
       expect(JSON.parse(failed.body)).toEqual({ error: 'read-failed' })
 
       const invalid = response()
-      handleDashboardApi(put('not-json'), invalid, store)
+      handleBoardApi(put('not-json'), invalid, store)
       await finish(invalid)
       expect(JSON.parse(invalid.body)).toEqual({ error: 'invalid-json' })
 
       const extra = response()
-      handleDashboardApi(
+      handleBoardApi(
         put(JSON.stringify({ revision: JSON.parse(read.body).revision, markdown: '# Extra\n', note: 'kept' })),
         extra,
         store,
@@ -137,7 +137,7 @@ describe('dashboard contract', () => {
       expect(JSON.parse(extra.body)).toEqual({ ok: true, revision: expect.any(String) })
 
       const denied = response()
-      handleDashboardApi({ method: 'POST' }, denied, store)
+      handleBoardApi({ method: 'POST' }, denied, store)
       expect(JSON.parse(denied.body)).toEqual({ error: 'method' })
 
       const tls = generateSelfSignedCertificate()
@@ -151,19 +151,19 @@ describe('dashboard contract', () => {
       })
       const { port } = server.address() as { port: number }
       try {
-        const client = createDashboardClient({ baseUrl: `https://127.0.0.1:${port}`, ca: tls.cert })
-        const loaded = await client.getDashboard()
+        const client = createBookmarksClient({ baseUrl: `https://127.0.0.1:${port}`, ca: tls.cert })
+        const loaded = await client.getBoard()
         expect(loaded.path).toBe(file)
         expect(loaded.markdown).toContain('# Extra')
-        expect(await client.putDashboard('# Reise\n', loaded.revision)).toEqual({
+        expect(await client.putBoard('# Reise\n', loaded.revision)).toEqual({
           ok: true,
           revision: expect.any(String),
         })
-        await expect(client.putDashboard('# Older\n', loaded.revision)).rejects.toMatchObject({
+        await expect(client.putBoard('# Older\n', loaded.revision)).rejects.toMatchObject({
           status: 409,
           body: { error: 'conflict' },
         })
-        expect((await client.getDashboard()).markdown).toContain('# Reise')
+        expect((await client.getBoard()).markdown).toContain('# Reise')
       } finally {
         await new Promise((resolve) => server.close(() => resolve(undefined)))
       }

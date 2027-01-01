@@ -1,5 +1,5 @@
 <!--
-Local dashboard format. The running app stores your board in data/dashboard.md,
+Local bookmarks format. The running app stores your board in data/dashboard.md,
 which stays on this machine and is not committed.
 
 # Subject

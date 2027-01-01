@@ -2,9 +2,9 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-// The dashboard as a subsystem of OrgMe (docs/adr/ADR-0006.md).
+// Bookmarks as a subsystem of OrgMe (docs/adr/ADR-0006.md).
 
-export const SUBSYSTEM_NAME = 'dashboard'
+export const SUBSYSTEM_NAME = 'bookmarks'
 export const SUBSYSTEM_PORT = 4173
 export const CONTRACT_VERSION = 4
 export const BOARD_FILE_NAME = 'dashboard.md'
@@ -12,8 +12,8 @@ export const BOARD_FILE_NAME = 'dashboard.md'
 const TOKEN_PATTERN = /^[0-9a-f]{64}$/
 
 /**
- * Reads the folder that OrgMe gives the dashboard in its pod.
- * Returns null when the dashboard runs on its own.
+ * Reads the folder that OrgMe gives Bookmarks in its pod.
+ * Returns null when Bookmarks runs on its own.
  */
 export function subsystemFolder(env = process.env) {
   const dir = env.ORGME_SUBSYSTEM_DIR
@@ -44,7 +44,7 @@ function assertOwnerOnly(file, stat) {
     throw new Error(`Token file ${file} must have mode 0600: other users can read or write it`)
   }
   if (typeof process.getuid === 'function' && stat.uid !== process.getuid()) {
-    throw new Error(`Token file ${file} must belong to the user that runs the dashboard and have mode 0600`)
+    throw new Error(`Token file ${file} must belong to the user that runs Bookmarks and have mode 0600`)
   }
 }
 

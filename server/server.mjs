@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import https from 'node:https'
 import path from 'node:path'
 import { assistantTools } from './assistant-tools.mjs'
-import { handleDashboardApi } from './dashboard-api.mjs'
+import { handleBoardApi } from './board-api.mjs'
 import { hasBearerToken, healthBody } from './subsystem.mjs'
 import { handleSystemRoute, isSystemRoute } from './system-routes.mjs'
 
@@ -121,8 +121,8 @@ export function startServer({ host, port, readAsset, store, cert, key, token = n
       handleSystemRoute(req, res, store, pathname)
       return
     }
-    if (pathname === '/api/dashboard') {
-      handleDashboardApi(req, res, store)
+    if (pathname === '/api/board') {
+      handleBoardApi(req, res, store)
       return
     }
     const relative = safeRelative(pathname)

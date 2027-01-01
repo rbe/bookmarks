@@ -1,6 +1,6 @@
 import spec from './openapi.json' with { type: 'json' }
 
-const BOARD = '/api/dashboard'
+const BOARD = '/api/board'
 
 export class ResponseContractError extends Error {
   constructor(problem) {

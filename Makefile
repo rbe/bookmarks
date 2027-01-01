@@ -12,7 +12,7 @@
 # The workflow then runs cleanup-container-versions, which reads that file.
 # Podman is the only container engine.
 
-NAME ?= dashboard
+NAME ?= bookmarks
 OWNER ?= rbe
 # PORT is the https port inside the container. HOST_PORT is the port of the
 # host that make run and the launcher bind. This project sets it here, and no
@@ -23,8 +23,8 @@ HOST_PORT ?= 8445
 DEV_SERVER = 1
 DEV_PORT ?= 5173
 DATA_FILE ?= data/dashboard.md
-DATA_ENV ?= DASHBOARD_FILE
-API_PATH ?= /api/dashboard
+DATA_ENV ?= BOOKMARKS_FILE
+API_PATH ?= /api/board
 SMOKE_NEEDLE ?= not for git
 # The page at / holds this text, the root element of the app shell.
 SMOKE_PAGE_NEEDLE ?= id="root"
@@ -48,8 +48,8 @@ BUILD_CMD = set -eu; \
 	rm -rf build/dist; \
 	mkdir -p build/dist/server/bin build/dist/shared build/dist/src; \
 	cp -R dist build/dist/dist; \
-	cp server/bin/dashboard.mjs build/dist/server/bin/; \
-	cp server/cli.mjs server/server.mjs server/dashboard-api.mjs server/subsystem.mjs server/tls-cert.mjs server/assistant-tools.mjs server/board-systems.mjs server/system-routes.mjs build/dist/server/; \
+	cp server/bin/bookmarks.mjs build/dist/server/bin/; \
+	cp server/cli.mjs server/server.mjs server/board-api.mjs server/subsystem.mjs server/tls-cert.mjs server/assistant-tools.mjs server/board-systems.mjs server/system-routes.mjs build/dist/server/; \
 	cp src/markdown.ts src/types.ts build/dist/src/; \
 	cp shared/openapi.json shared/validate.mjs build/dist/shared/; \
 	cp package.json build/dist/; \
@@ -83,7 +83,7 @@ RUN_IMAGE = 1
 RUN_PREPARE = mkdir -p data
 RUN_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$(CURDIR)/data:/app/data:Z"
 # make install writes a launcher that runs the image. The launcher keeps the
-# board in ~/.local/share/dashboard, and creates that directory first.
+# board in ~/.local/share/bookmarks, and creates that directory first.
 INSTALL_LAUNCHER = 1
 LAUNCH_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$$(d="$${XDG_DATA_HOME:-$$HOME/.local/share}/$(NAME)"; mkdir -p "$$d"; printf '%s' "$$d"):/app/data:Z"
 

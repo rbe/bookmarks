@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createStore, handleDashboardApi, revisionOf } from './dashboard-api.mjs'
+import { createStore, handleBoardApi, revisionOf } from './board-api.mjs'
 
 function response() {
   return {
@@ -22,9 +22,9 @@ function response() {
   }
 }
 
-describe('local dashboard store', () => {
+describe('local bookmarks store', () => {
   it('creates a private file and writes markdown in place', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'bookmarks-'))
     try {
       const file = path.join(dir, 'nested', 'dashboard.md')
       const store = createStore(file)
@@ -36,13 +36,13 @@ describe('local dashboard store', () => {
       expect(() => store.write('x'.repeat(1_000_001))).toThrow(/too-large/)
 
       const res = response()
-      handleDashboardApi({ method: 'GET' }, res, store)
+      handleBoardApi({ method: 'GET' }, res, store)
       expect(res.statusCode).toBe(200)
       expect(JSON.parse(res.body).path).toBe(file)
 
       const put = response()
       const payload = JSON.stringify({ revision: JSON.parse(res.body).revision, markdown: '# Reise\n' })
-      handleDashboardApi(
+      handleBoardApi(
         {
           method: 'PUT',
           on(event, cb) {
@@ -77,7 +77,7 @@ describe('a save that the disk refuses', () => {
     try {
       const res = response()
       const payload = JSON.stringify({ revision: revisionOf(''), markdown: '# Reise\n' })
-      handleDashboardApi(
+      handleBoardApi(
         {
           method: 'PUT',
           on(event, cb) {
@@ -90,7 +90,7 @@ describe('a save that the disk refuses', () => {
       )
       await new Promise((resolve) => setTimeout(resolve, 20))
       expect([res.statusCode, JSON.parse(res.body)]).toEqual([500, { error: 'write-failed' }])
-      expect(log.mock.calls).toEqual([['Dashboard: write failed (ENOSPC)']])
+      expect(log.mock.calls).toEqual([['Bookmarks: write failed (ENOSPC)']])
     } finally {
       log.mockRestore()
     }
@@ -103,7 +103,7 @@ describe('a save from a window with an older board', () => {
   afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })))
 
   function boardFile(markdown) {
-    dirs.push(mkdtempSync(path.join(tmpdir(), 'dashboard-')))
+    dirs.push(mkdtempSync(path.join(tmpdir(), 'bookmarks-')))
     const store = createStore(path.join(dirs[0], 'dashboard.md'))
     store.write(markdown)
     return store
@@ -116,7 +116,7 @@ describe('a save from a window with an older board', () => {
       if (event === 'data') cb(Buffer.from(payload))
       if (event === 'end') cb()
     }
-    handleDashboardApi({ method, on }, res, store)
+    handleBoardApi({ method, on }, res, store)
     await vi.waitFor(() => expect(res.writableEnded).toBe(true))
     return { status: res.statusCode, body: JSON.parse(res.body) }
   }

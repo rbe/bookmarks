@@ -217,7 +217,7 @@ function withUniqueIds(systems: System[]): System[] {
 }
 
 /** Reads the board file. A line that the page does not know stays as text beside the systems. */
-export function parseDashboard(markdown: string): Board {
+export function parseBoard(markdown: string): Board {
   const unknown = new UnknownText()
   const header = { text: '' }
   const subjects = new Map<string, SubjectHeading>()
@@ -311,7 +311,7 @@ function systemsBySubject(systems: System[]): Map<string, System[]> {
   return grouped
 }
 
-export function serializeDashboard({ header, subjects, systems }: Board): string {
+export function serializeBoard({ header, subjects, systems }: Board): string {
   const grouped = systemsBySubject(systems)
   const texts = new Map(subjects.map(({ name, text }) => [name, text]))
   const blocks = [HEADER, header]
