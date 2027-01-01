@@ -4,7 +4,7 @@ import path from 'node:path'
 import { ResponseContractError, assertResponse, validateRequest } from '../shared/validate.mjs'
 
 const MAX_CHARS = 1_000_000
-const HEADER = '<!-- local dashboard data; not for git -->\n'
+const HEADER = '<!-- local board data; not for git -->\n'
 
 // An input that the store refuses.
 export class BoardInputError extends Error {}
@@ -17,10 +17,23 @@ export function revisionOf(markdown) {
   return createHash('sha256').update(markdown).digest('hex').slice(0, 16)
 }
 
+/** The name of the board file, and the name that it had before version 4.0.0. */
+const BOARD_FILE = 'board.md'
+const FORMER_BOARD_FILE = 'dashboard.md'
+
+/** Gives the former board file beside `file` the new name. Needed only while `file` is missing. */
+function takeOverFormerFile(file) {
+  const former = path.join(path.dirname(file), FORMER_BOARD_FILE)
+  if (path.basename(file) !== BOARD_FILE || !fs.existsSync(former)) return
+  fs.renameSync(former, file)
+  console.log(`Bookmarks: renamed ${former} to ${file}`)
+}
+
 export function createStore(file) {
   return {
     file,
     read() {
+      if (!fs.existsSync(file)) takeOverFormerFile(file)
       if (!fs.existsSync(file)) {
         fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
         fs.writeFileSync(file, HEADER, { encoding: 'utf8', mode: 0o600 })
@@ -47,7 +60,7 @@ export function createStore(file) {
 }
 
 export const store = createStore(
-  process.env.BOOKMARKS_FILE ? path.resolve(process.env.BOOKMARKS_FILE) : path.resolve('data/dashboard.md'),
+  process.env.BOOKMARKS_FILE ? path.resolve(process.env.BOOKMARKS_FILE) : path.resolve('data/board.md'),
 )
 
 function send(res, method, code, body) {
@@ -109,7 +122,9 @@ export function handleBoardApi(req, res, activeStore = store) {
     try {
       const markdown = activeStore.read()
       body = { path: activeStore.file, revision: revisionOf(markdown), markdown }
-    } catch {
+    } catch (error) {
+      // The text of an fs error holds an absolute path, so only its code is logged.
+      console.error(`Bookmarks: read failed (${error.code ?? error.name})`)
       send(res, 'GET', 500, { error: 'read-failed' })
       return
     }

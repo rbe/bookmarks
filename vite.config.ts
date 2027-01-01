@@ -20,7 +20,7 @@ export default defineConfig({
   ],
   server: {
     watch: {
-      ignored: ['**/data/dashboard.md', '**/data/dashboard.md.tmp'],
+      ignored: ['**/data/board.md', '**/data/board.md.tmp'],
     },
   },
   test: {

@@ -30,14 +30,18 @@ npm install -g .
 make dev
 ```
 
-`make dev` runs the source in Podman, so the host needs no Node. The dev server listens on http://127.0.0.1:5173 and uses the board file `data/dashboard.md`. A changed file shows without a build, and Ctrl-C stops the server. `npm run preview` builds and serves the production UI on https://127.0.0.1:4173. That server uses a self-signed certificate, `data/tls/cert.pem` and `data/tls/key.pem`, and creates the pair when it is missing. An expired pair is replaced. `--cert` and `--key` (or `BOOKMARKS_TLS_CERT` and `BOOKMARKS_TLS_KEY`) select different files.
+`make dev` runs the source in Podman, so the host needs no Node. The dev server listens on http://127.0.0.1:5173 and uses the board file `data/board.md`. A changed file shows without a build, and Ctrl-C stops the server. `npm run preview` builds and serves the production UI on https://127.0.0.1:4173. That server uses a self-signed certificate, `data/tls/cert.pem` and `data/tls/key.pem`, and creates the pair when it is missing. An expired pair is replaced. `--cert` and `--key` (or `BOOKMARKS_TLS_CERT` and `BOOKMARKS_TLS_KEY`) select different files.
 
 ```sh
 bookmarks --help
-bookmarks --port 4173 --file data/dashboard.md
+bookmarks --port 4173 --file data/board.md
 ```
 
-`PORT` and `BOOKMARKS_FILE` set the same values. The default file is `data/dashboard.md` in the current directory.
+`PORT` and `BOOKMARKS_FILE` set the same values. The default file is `data/board.md` in the current directory.
+
+### From `dashboard.md` to `board.md`
+
+Before version 4.0.0, the board file had the name `dashboard.md`. When there is no `board.md`, the app gives a `dashboard.md` in the same folder the new name and prints one line about it. The links and the texts in it stay as they are. When both files exist, the app opens `board.md` and does not touch the other one. The same holds for a `board.md` that you name with `--file` or `BOOKMARKS_FILE`. A file with a different name keeps it. A launcher from an older `make install` names `dashboard.md` itself. Run `make install` again to change that.
 
 ## HTTP API
 
@@ -76,7 +80,7 @@ make build
 make run
 ```
 
-Open https://127.0.0.1:8445. `make run` builds the image from `build/dist`, starts the container in the background, and `make stop` stops and removes it. The board file is `data/dashboard.md` in this directory, mounted into the container, and the self-signed certificate is written to `data/tls/` there. `make run HOST_PORT=9000` listens on that port.
+Open https://127.0.0.1:8445. `make run` builds the image from `build/dist`, starts the container in the background, and `make stop` stops and removes it. The board file is `data/board.md` in this directory, mounted into the container, and the self-signed certificate is written to `data/tls/` there. `make run HOST_PORT=9000` listens on that port.
 
 `make help` lists every target. A description that starts with "Match CI" is a job the GitHub workflow runs, so a laptop and CI share one command. Podman is the only container engine. `make ci` runs `setup`, `build`, `editorconfig`, `format`, `lint`, `test`, `integration`, `coverage`, `docs`, and `report` on a laptop. It does not publish.
 

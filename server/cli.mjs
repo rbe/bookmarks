@@ -16,12 +16,12 @@ export function helpText() {
   return `bookmarks — local Markdown board for systems and links
 
 Usage:
-  bookmarks [--host 127.0.0.1] [--port 4173] [--file data/dashboard.md]
+  bookmarks [--host 127.0.0.1] [--port 4173] [--file data/board.md]
 
 Options:
   --host      Address to bind. Default: 127.0.0.1
   --port      Port to listen on. Default: 4173, or PORT
-  --file      Markdown file for the board. Default: data/dashboard.md, or BOOKMARKS_FILE
+  --file      Markdown file for the board. Default: data/board.md, or BOOKMARKS_FILE
   --cert      PEM certificate. Default: data/tls/cert.pem, or BOOKMARKS_TLS_CERT
   --key       PEM private key. Default: data/tls/key.pem, or BOOKMARKS_TLS_KEY
   -h, --help  Show this help
@@ -31,7 +31,7 @@ HTTPS uses a self-signed certificate, created when the cert and key are missing 
 
 Under OrgMe:
   ORGME_SUBSYSTEM_DIR
-    The board is dashboard.md in this folder. The server then listens with
+    The board is board.md in this folder. The server then listens with
     HTTPS only on 127.0.0.1:4173. The certificate is tls/cert.pem and the
     key is tls/key.pem in this folder; a new self-signed pair is written
     when both are missing or the certificate has expired. The variable wins
@@ -50,7 +50,7 @@ function take(argv, index, flag) {
 export function parseBookmarksArgs(argv, env = process.env) {
   let host = '127.0.0.1'
   let port = env.PORT ? Number(env.PORT) : 4173
-  let file = env.BOOKMARKS_FILE || path.join('data', 'dashboard.md')
+  let file = env.BOOKMARKS_FILE || path.join('data', 'board.md')
   let cert = env.BOOKMARKS_TLS_CERT || path.join('data', 'tls', 'cert.pem')
   let key = env.BOOKMARKS_TLS_KEY || path.join('data', 'tls', 'key.pem')
   let help = false

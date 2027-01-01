@@ -15,7 +15,7 @@ Containerfile
 *.local
 .env
 .env.*
-data/dashboard.md
+data/board.md
 data/tls/
 build/
 ci-artifacts/

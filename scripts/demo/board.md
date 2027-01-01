@@ -1,4 +1,4 @@
-<!-- local dashboard data; not for git -->
+<!-- local board data; not for git -->
 
 # Küche
 
