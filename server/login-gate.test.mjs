@@ -135,7 +135,7 @@ describe('the sign-in at the login service', () => {
 
   it('goes back only to a page of Bookmarks', async () => {
     const others = ['https://example.org', '//example.org', '/\\example.org', '/.//example.org', '/%2e//example.org']
-    for (const to of [...others, '/login?to=/login', `/${'a'.repeat(1000)}`]) {
+    for (const to of [...others, '/login?to=/login', `/${'a'.repeat(200)}`]) {
       expect((await signIn(to)).back.headers.location).toBe('/')
     }
   })
@@ -171,11 +171,11 @@ describe('the sign-in at the login service', () => {
     expect(await Promise.all(pages)).toEqual(['/a', '/b'])
   })
 
-  it('keeps only the five newest sign-ins that are not finished', async () => {
+  it('keeps only the three newest sign-ins that are not finished', async () => {
     const names = [1, 2, 3, 4, 5, 6].map((n) => `__Host-bookmarks-login-step-${n}`)
     const answer = await get('/login', { cookie: names.map((name) => `${name}=x`).join('; ') })
     const cleared = answer.headers['set-cookie'].filter((line) => line.includes('Max-Age=0;'))
-    expect(cleared.map((line) => line.split('=')[0])).toEqual(names.slice(0, 2))
+    expect(cleared.map((line) => line.split('=')[0])).toEqual(names.slice(0, 4))
   })
 })
 
@@ -185,6 +185,7 @@ describe('a request with a login service', () => {
       const page = await get('/board?q=a', headers)
       expect([page.status, page.headers.location]).toEqual([303, '/login?to=%2Fboard%3Fq%3Da'])
     }
+    expect((await get('/api/board', { origin: 'null' }, { method: 'PUT' })).status).toBe(403)
     for (const route of ['/api/board', '/tools', '/index.html']) {
       const answer = await get(route, { cookie: '__Host-bookmarks-login-token=other' })
       expect([answer.status, answer.text]).toEqual([401, '{"error":"unauthorized"}'])

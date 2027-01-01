@@ -16,6 +16,8 @@
     "server/assistant-tools.mjs",
     "server/board-systems.mjs",
     "server/system-routes.mjs",
+    "server/login-gate.mjs",
+    "server/login-service.mjs",
     "shared/openapi.json",
     "shared/validate.mjs",
     "dist",

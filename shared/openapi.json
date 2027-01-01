@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Bookmarks",
-    "version": "2.2.0",
-    "description": "HTTP API of Bookmarks, a local Markdown board and a subsystem of OrgMe (docs/adr/ADR-0006.md). On its own the server listens with HTTPS on 127.0.0.1 unless --host is set, and it has no token. Under OrgMe, ORGME_SUBSYSTEM_DIR makes it listen with HTTPS only on 127.0.0.1:4173 with the certificate tls/cert.pem and the key tls/key.pem of that folder, and ORGME_TOKEN_FILE makes every route require the bearer token."
+    "version": "2.3.0",
+    "description": "HTTP API of Bookmarks, a local Markdown board and a subsystem of OrgMe (docs/adr/ADR-0006.md). On its own the server listens with HTTPS on 127.0.0.1 unless --host is set, and it has no token. Under OrgMe, ORGME_SUBSYSTEM_DIR makes it listen with HTTPS only on 127.0.0.1:4173 with the certificate tls/cert.pem and the key tls/key.pem of that folder, and ORGME_TOKEN_FILE makes every route require the bearer token. With ORGME_LOGIN_CLIENT_DIR, and not under OrgMe, the owner signs in at the login service rbe/orgme-login: each route except GET /health then needs the cookie of the browser or the bearer token."
   },
   "servers": [
     {
@@ -77,7 +77,7 @@
             }
           },
           "401": {
-            "description": "The token file is set and the request has no valid bearer token.",
+            "description": "The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither.",
             "headers": {
               "WWW-Authenticate": {
                 "schema": {
@@ -94,12 +94,32 @@
               }
             }
           },
+          "403": {
+            "description": "Only with a login service: the request names another host, or it is a change from a page of another origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
           "405": {
             "description": "The route answers only GET.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MethodNotAllowed"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Only with a login service: the service does not answer, so nobody can sign in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
                 }
               }
             }
@@ -122,6 +142,34 @@
               }
             }
           },
+          "401": {
+            "description": "The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only with a login service: the request names another host, or it is a change from a page of another origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
           "500": {
             "description": "The board file could not be read.",
             "content": {
@@ -132,16 +180,8 @@
               }
             }
           },
-          "401": {
-            "description": "The token file is set and the request has no valid bearer token.",
-            "headers": {
-              "WWW-Authenticate": {
-                "schema": {
-                  "type": "string",
-                  "enum": ["Bearer"]
-                }
-              }
-            },
+          "503": {
+            "description": "Only with a login service: the service does not answer, so nobody can sign in.",
             "content": {
               "application/json": {
                 "schema": {
@@ -186,6 +226,34 @@
               }
             }
           },
+          "401": {
+            "description": "The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only with a login service: the request names another host, or it is a change from a page of another origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
           "409": {
             "description": "The file changed since the revision, and the server saved nothing. Read the board again and make the change on it.",
             "content": {
@@ -206,16 +274,8 @@
               }
             }
           },
-          "401": {
-            "description": "The token file is set and the request has no valid bearer token.",
-            "headers": {
-              "WWW-Authenticate": {
-                "schema": {
-                  "type": "string",
-                  "enum": ["Bearer"]
-                }
-              }
-            },
+          "503": {
+            "description": "Only with a login service: the service does not answer, so nobody can sign in.",
             "content": {
               "application/json": {
                 "schema": {
@@ -280,7 +340,7 @@
             }
           },
           "401": {
-            "description": "The token file is set and the request has no valid bearer token.",
+            "description": "The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither.",
             "headers": {
               "WWW-Authenticate": {
                 "schema": {
@@ -289,6 +349,16 @@
                 }
               }
             },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only with a login service: the request names another host, or it is a change from a page of another origin.",
             "content": {
               "application/json": {
                 "schema": {
@@ -313,6 +383,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Only with a login service: the service does not answer, so nobody can sign in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
                 }
               }
             }
@@ -354,7 +434,7 @@
             }
           },
           "401": {
-            "description": "The token file is set and the request has no valid bearer token.",
+            "description": "The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither.",
             "headers": {
               "WWW-Authenticate": {
                 "schema": {
@@ -363,6 +443,16 @@
                 }
               }
             },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only with a login service: the request names another host, or it is a change from a page of another origin.",
             "content": {
               "application/json": {
                 "schema": {
@@ -387,6 +477,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Only with a login service: the service does not answer, so nobody can sign in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
                 }
               }
             }
@@ -441,7 +541,7 @@
             }
           },
           "401": {
-            "description": "The token file is set and the request has no valid bearer token.",
+            "description": "The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither.",
             "headers": {
               "WWW-Authenticate": {
                 "schema": {
@@ -450,6 +550,16 @@
                 }
               }
             },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only with a login service: the request names another host, or it is a change from a page of another origin.",
             "content": {
               "application/json": {
                 "schema": {
@@ -484,6 +594,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Only with a login service: the service does not answer, so nobody can sign in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
                 }
               }
             }
@@ -509,7 +629,7 @@
             "description": "The system is deleted."
           },
           "401": {
-            "description": "The token file is set and the request has no valid bearer token.",
+            "description": "The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither.",
             "headers": {
               "WWW-Authenticate": {
                 "schema": {
@@ -518,6 +638,16 @@
                 }
               }
             },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only with a login service: the request names another host, or it is a change from a page of another origin.",
             "content": {
               "application/json": {
                 "schema": {
@@ -552,6 +682,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Only with a login service: the service does not answer, so nobody can sign in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
                 }
               }
             }

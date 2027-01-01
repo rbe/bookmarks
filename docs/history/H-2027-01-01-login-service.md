@@ -20,7 +20,7 @@ Bookmarks on its own lets the login service `rbe/orgme-login` sign the browser i
 - security: two new open routes, one secret read from a folder, one new outbound address on this machine.
 - privacy: no personal data. No token and no code in the log.
 - ux-ui-design: a link "Abmelden", and a notice when the sign-in ends. German and English.
-- api-design: no route of `shared/openapi.json` changes. `401` is already there.
+- api-design: no body changes. Each route except `/health` can now answer `403` and `503`, and `shared/openapi.json` says so.
 - observability: one line for each failure of the service.
 - performance: at most one question a minute for each token.
 - plan review: `r-reviewer` reads the plan together with the code, see Review.
@@ -33,4 +33,22 @@ Bookmarks on its own lets the login service `rbe/orgme-login` sign the browser i
 
 ## Review
 
-Not invoked yet.
+- security: `r-reviewer` tried odd addresses, hosts, origins, and methods against the gate, and a login service that hangs. It found no way past the gate. Fixed: too many open sign-ins could fill the browser with cookies.
+- privacy: no personal data. No token and no code in the log.
+- ux-ui-design: the link and the notice work with the keyboard, and the notice has the role `alert`.
+- api-design: `403` and `503` were missing in `shared/openapi.json`, fixed.
+- observability: each failure of the service writes one line.
+- performance: one question a minute for each token, proven by a test.
+
+Other findings, all fixed: the npm package did not ship the two new server files. ADR-0006 and the glossary did not name the sign-in. The start script took a silent Podman for a missing image.
+
+Tested with the two images in a real browser: sign-in, sign-out, and the notice a minute later. Not tested on a Mac.
+
+Gates: `make gates` passed after the last edit.
+
+- plan: proven: the owner signs in, and a request without a sign-in is refused, `server/login-gate.test.mjs`.
+- plan: proven: nothing changes under OrgMe and without the variable, `server/login-gate.test.mjs`.
+- plan: proven: `make run` starts the service only with its image and on port 8445, `scripts/login-service.test.mjs`.
+- plan: proven: the page shows the sign-out and the notice, `src/Login.test.tsx`.
+- plan: proven: the package and the image have each server file, `scripts/package-files.test.mjs`.
+- regression: none, this change fixes no fault.

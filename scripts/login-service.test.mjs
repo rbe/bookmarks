@@ -72,6 +72,11 @@ describe('the login service of make run', () => {
     expect(start({}, '9444')).toEqual(own)
   })
 
+  it('stops make run when podman does not answer', () => {
+    fs.writeFileSync(path.join(root, 'podman'), '#!/bin/sh\nexit 125\n')
+    expect(start({}).status).toBe(125)
+  })
+
   it('stops make run when it cannot print a link', () => {
     const failed = start({ LINK_STATUS: '1' })
     expect([failed.status, failed.stdout]).toEqual([1, ''])

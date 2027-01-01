@@ -16,9 +16,12 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const STEP_SECONDS = 60 * 60
 const TOKEN_SECONDS = 90 * 24 * 60 * 60
 
-/** A foreign page can open `/login` again and again, and a browser with too many cookies is refused. */
-const MAX_OPEN_STEPS = 5
-const MAX_PAGE_LENGTH = 1000
+/**
+ * A foreign page can open `/login` again and again. A browser with too many
+ * cookies is refused, and it sends the cookies of every app on 127.0.0.1.
+ */
+const MAX_OPEN_STEPS = 3
+const MAX_PAGE_LENGTH = 200
 
 const REFUSED = ['Die Anmeldung ist nicht gelungen.', 'The sign-in did not succeed.']
 const SILENT = [

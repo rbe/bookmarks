@@ -12,8 +12,13 @@ app=$1
 port=$2
 known_port=$3
 
+# podman answers 1 for a missing image, and another status when it cannot look.
 is_wanted() {
-  [ "$port" = "$known_port" ] && podman image exists "$LOGIN_IMAGE"
+  [ "$port" = "$known_port" ] || return 1
+  podman image exists "$LOGIN_IMAGE" && return 0
+  status=$?
+  [ "$status" -eq 1 ] && return 1
+  exit "$status"
 }
 
 runs_newest_image() {
