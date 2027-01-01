@@ -19,9 +19,10 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | health route | The route `GET /health`, which answers with the name, the version, and the contract number of Bookmarks. | `server/subsystem.mjs` |
 | history file | The record of one closed task: what each stage did and what each gate returned. | `docs/history/` |
 | link | One entry of a system with a label, an address, and a role. | `src/types.ts` |
+| login service | The program `rbe/orgme-login`, which signs the owner in for Bookmarks when Bookmarks runs on its own. | `server/login-gate.mjs` |
 | OrgMe | The organizer application that shows Bookmarks as one of its subsystems. | `server/subsystem.mjs` |
 | ORGME_SUBSYSTEM_DIR | The environment variable that names the folder of the board file when OrgMe runs Bookmarks as a subsystem. | `server/subsystem.mjs` |
-| ORGME_TOKEN_FILE | The environment variable that names the token file; with a token, every route answers 401 without the bearer token. | `server/subsystem.mjs` |
+| ORGME_TOKEN_FILE | The environment variable that names the token file; with a token, every route answers 401 without the bearer token, or the sign-in when a login service is set. | `server/subsystem.mjs` |
 | pinned system | A system that the user marked to stay at the top of the board file. | `src/types.ts` |
 | pipeline rules | The document that lists where the pipeline of this repository differs from the pipeline contract. | `docs/pipeline-rules.md` |
 | Podman | The only container engine of this project; every Make target runs its tools in a Podman container. | `Makefile` |

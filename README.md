@@ -82,6 +82,8 @@ make run
 
 Open https://127.0.0.1:8445. `make run` builds the image from `build/dist`, starts the container in the background, and `make stop` stops and removes it. The board file is `data/board.md` in this directory, mounted into the container, and the self-signed certificate is written to `data/tls/` there. `make run HOST_PORT=9000` listens on that port.
 
+**Sign in.** Without the login service, each program of this machine can open the board. With it, only your browser can. Build the image of [rbe/orgme-login](https://github.com/rbe/orgme-login) once (`make build` there). From then on, `make run` starts the service and prints a sign-in link, and `make sign-in` prints a new one. "Abmelden" in the sidebar opens the page of the service, which signs out this browser or all browsers. Bookmarks follows within one minute. The sign-in works only on port 8445, and not with `make dev` or the launcher.
+
 `make help` lists every target. A description that starts with "Match CI" is a job the GitHub workflow runs, so a laptop and CI share one command. Podman is the only container engine. `make ci` runs `setup`, `build`, `editorconfig`, `format`, `lint`, `test`, `integration`, `coverage`, `docs`, and `report` on a laptop. It does not publish.
 
 `make demo-data` writes an invented board and a bookmark file to `build/demo`, for a test without your own data. `make demo-data` of `rbe/orgme` calls it for the demo data of OrgMe.

@@ -49,7 +49,7 @@ BUILD_CMD = set -eu; \
 	mkdir -p build/dist/server/bin build/dist/shared build/dist/src; \
 	cp -R dist build/dist/dist; \
 	cp server/bin/bookmarks.mjs build/dist/server/bin/; \
-	cp server/cli.mjs server/server.mjs server/board-api.mjs server/subsystem.mjs server/tls-cert.mjs server/assistant-tools.mjs server/board-systems.mjs server/system-routes.mjs build/dist/server/; \
+	cp server/cli.mjs server/server.mjs server/board-api.mjs server/subsystem.mjs server/tls-cert.mjs server/assistant-tools.mjs server/board-systems.mjs server/system-routes.mjs server/login-gate.mjs server/login-service.mjs build/dist/server/; \
 	cp src/markdown.ts src/types.ts build/dist/src/; \
 	cp shared/openapi.json shared/validate.mjs build/dist/shared/; \
 	cp package.json build/dist/; \
@@ -80,8 +80,17 @@ IMAGE_BUILD_ARGS = --build-arg NODE_VERSION=$(NODE_VERSION) --label org.opencont
 SMOKE_PATH = $(API_PATH)
 # run and stop come from container.mk. The board file stays on the host.
 RUN_IMAGE = 1
-RUN_PREPARE = mkdir -p data
-RUN_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$(CURDIR)/data:/app/data:Z"
+# With the image of the login service rbe/orgme-login, make run also starts that
+# service, prints its sign-in link, and mounts the client folder of this app
+# (docs/adr/ADR-0003.md). LOGIN_PREPARE sets the shell variable login_client,
+# which LOGIN_ARGS reads in the same recipe. The launcher has no sign-in.
+LOGIN_IMAGE ?= localhost/orgme-login:local
+LOGIN_STATE_DIR ?= $${XDG_STATE_HOME:-$$HOME/.local/state}/orgme-login
+LOGIN_SERVICE = LOGIN_IMAGE="$(LOGIN_IMAGE)" LOGIN_STATE_DIR="$(LOGIN_STATE_DIR)" sh scripts/login-service.sh
+LOGIN_PREPARE = login_client=$$($(LOGIN_SERVICE) $(NAME) "$(HOST_PORT)" 8445) || exit 1
+LOGIN_ARGS = $${login_client:+-e ORGME_LOGIN_CLIENT_DIR=/login-client -v "$$login_client:/login-client:ro,z"}
+RUN_PREPARE = mkdir -p data; $(LOGIN_PREPARE)
+RUN_ARGS = $(LOGIN_ARGS) -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$(CURDIR)/data:/app/data:Z"
 # make install writes a launcher that runs the image. The launcher keeps the
 # board in ~/.local/share/bookmarks, and creates that directory first.
 INSTALL_LAUNCHER = 1
@@ -96,7 +105,11 @@ include .claude/skills/r-node/node.mk
 
 # Project targets.
 
-.PHONY: clean contract-check demo-data _demo-data
+.PHONY: clean contract-check demo-data _demo-data sign-in
+
+sign-in: ## Print a new sign-in link of the login service
+	@client=$$($(LOGIN_SERVICE) $(NAME) 8445 8445) || exit 1; \
+	if [ -z "$$client" ]; then echo "sign-in: the image $(LOGIN_IMAGE) is missing. Without it, Bookmarks needs no sign-in." >&2; exit 1; fi
 
 contract-check: ## Check shared/openapi.json against the OrgMe subsystem contract
 	@set -eu; $(NODE_DEPS); $(NODE) npm run --silent contract-check

@@ -1,13 +1,17 @@
 import path from 'node:path'
 import { createStore } from './board-api.mjs'
+import { createLoginGate } from './login-gate.mjs'
+import { loginClientFolder, loginService } from './login-service.mjs'
 import { startServer } from './server.mjs'
 import {
+  hasBearerToken,
   loadToken,
   packageVersion,
   subsystemBoardFile,
   subsystemCertFile,
   subsystemFolder,
   subsystemKeyFile,
+  SUBSYSTEM_NAME,
   SUBSYSTEM_PORT,
 } from './subsystem.mjs'
 import { ensureServerCertificate } from './tls-cert.mjs'
@@ -38,7 +42,15 @@ Under OrgMe:
     over --host, --port, --file, PORT, BOOKMARKS_FILE, and the TLS options.
   ORGME_TOKEN_FILE
     Every request needs Authorization: Bearer <token>.
-    A missing file gets a new token with mode 0600.`
+    A missing file gets a new token with mode 0600.
+
+With the login service rbe/orgme-login:
+  ORGME_LOGIN_CLIENT_DIR
+    The folder clients/bookmarks of the service. The owner then signs in there.
+    Under OrgMe the variable has no effect.
+  ORGME_LOGIN_URL
+    The address of the service for this server.
+    Default: https://host.containers.internal:8453`
 }
 
 function take(argv, index, flag) {
@@ -116,7 +128,16 @@ export function applySubsystemFolder(options, env = process.env) {
   }
 }
 
-async function listen(options, store, readAsset, token) {
+/** The gate of the login service, or null when nobody signs in: without the variable, and under OrgMe. */
+export function loginGate(env, token) {
+  const folder = loginClientFolder(env)
+  if (!folder || subsystemFolder(env)) return null
+  const service = loginService({ app: SUBSYSTEM_NAME, folder, env })
+  const hasToken = (req) => token !== null && hasBearerToken(req.headers.authorization, token)
+  return createLoginGate({ app: SUBSYSTEM_NAME, service, hasToken })
+}
+
+async function listen(options, store, readAsset, access) {
   const tls = ensureServerCertificate({ certPath: options.cert, keyPath: options.key })
   if (tls.wrote) console.log(`Self-signed certificate ${options.cert}`)
   return startServer({
@@ -126,7 +147,7 @@ async function listen(options, store, readAsset, token) {
     readAsset,
     cert: tls.cert,
     key: tls.key,
-    token,
+    ...access,
     version: packageVersion(),
   })
 }
@@ -151,10 +172,12 @@ export async function runBookmarks({ argv = process.argv.slice(2), env = process
   options = applySubsystemFolder(options, env)
 
   let token
+  let mayPass
   try {
     const loaded = loadToken(env)
     token = loaded?.token ?? null
     if (loaded?.wrote) console.log(`New token file ${loaded.file}`)
+    mayPass = loginGate(env, token)
   } catch (error) {
     console.error(error.message)
     process.exit(1)
@@ -163,7 +186,7 @@ export async function runBookmarks({ argv = process.argv.slice(2), env = process
   const store = createStore(options.file)
   let server
   try {
-    server = await listen(options, store, readAsset, token)
+    server = await listen(options, store, readAsset, { token, mayPass })
   } catch (error) {
     console.error(error.code === 'EADDRINUSE' ? `Port ${options.port} is already in use` : error.message)
     process.exit(1)
