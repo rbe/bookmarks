@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// id: ADR-0006
+// id: ADR-0006 ADR-2027-01-01-n4s
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -38,12 +38,6 @@ async function type(input: HTMLInputElement, value: string) {
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
     input.dispatchEvent(new Event('input', { bubbles: true }))
-  })
-}
-
-async function save() {
-  await act(async () => {
-    page.querySelector('dialog form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   })
 }
 
@@ -92,7 +86,7 @@ describe('the language of the page', () => {
     const dialog = page.querySelector('dialog')
     await show(boardPage('de', '/keeps'))
     expect(page.querySelector('dialog')).toBe(dialog)
-    expect(dialog?.textContent).toContain('Speichern')
+    expect(dialog?.textContent).toContain('Fertig')
     expect(field('dialog input').value).toBe('Mail server')
     expect(field('.search input').value).toBe('Mai')
     expect(requests).toBe(1)
@@ -103,7 +97,6 @@ describe('the language of the page', () => {
     await sees('Local file')
     await click('Edit')
     await type(field('dialog input'), '')
-    await save()
     await sees(MESSAGES.en.required)
     await show(boardPage('de', '/error'))
     expect(page.textContent).toContain(MESSAGES.de.required)

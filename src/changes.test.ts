@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// id: ADR-0001
+// id: ADR-0001 ADR-2027-01-01-n4s
 import { describe, expect, it } from 'vitest'
 import { parseBookmarks } from './bookmarks'
 import { addBookmarks, addSystem, editSystem, moveSystem } from './changes'
@@ -19,6 +19,14 @@ describe('a change made again on a newer board', () => {
   it('counts two equal edits as no conflict', () => {
     const draft = system('Mail', { note: 'same' })
     expect(editSystem(system('Mail'), draft)([draft])).toEqual({ systems: [draft] })
+  })
+
+  it('counts an own draft without an answer as no conflict, but another text as one', () => {
+    const sent = system('Mail', { note: 'sent' })
+    const draft = system('Mail', { note: 'next' })
+    expect(editSystem(system('Mail'), draft, [sent])([sent])).toEqual({ systems: [draft] })
+    const other = system('Mail', { note: 'other' })
+    expect(editSystem(system('Mail'), draft, [sent])([other])).toMatchObject({ conflict: { other } })
   })
 
   it('moves a system among the systems of the newer board, and ignores a deleted one', () => {

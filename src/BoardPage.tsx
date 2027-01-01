@@ -5,7 +5,7 @@ import { OutdatedServerError } from './api'
 import { groupLabel, SystemCard, SystemFold, SystemRow } from './board'
 import { boardFileOf, type Outcome } from './boardFile'
 import { parseBookmarks } from './bookmarks'
-import { addBookmarks, addSystem, deleteSystem, editSystem, moveSystem, replaceBoard } from './changes'
+import { addBookmarks, addSystem, deleteSystem, moveSystem, replaceBoard } from './changes'
 import type { BoardChange, Conflict } from './changes'
 import { Editor } from './Editor'
 import { fieldKeys, groupSystems, matches } from './group'
@@ -166,14 +166,21 @@ export function BoardPage({ apiBase }: BoardPageProps) {
     enqueue(openSystem(seen, draft))
   }
 
-  function closeEditor() {
-    conflictClosed.current = Boolean(editor?.conflict)
+  function closeEditor(hadConflict = false) {
+    conflictClosed.current = hadConflict || Boolean(editor?.conflict)
     setOpen((current) => current.slice(1))
   }
 
-  function saveSystem({ seen }: OpenSystem, draft: System) {
-    closeEditor()
-    persist(seen ? editSystem(seen, draft) : addSystem(draft))
+  /** Saves a change of the open dialog, which shows a problem itself. */
+  async function storeFromDialog(change: BoardChange, isOpen: () => boolean) {
+    setStatus({ kind: 'saving' })
+    setRefusal(null)
+    try {
+      await board.store(change, isOpen)
+    } catch (problem) {
+      setStatus(null)
+      throw problem
+    }
   }
 
   const visible = useMemo(() => (systems ?? []).filter((system) => matches(system, query, tag)), [systems, query, tag])
@@ -374,13 +381,18 @@ export function BoardPage({ apiBase }: BoardPageProps) {
         <Editor
           key={editor.key}
           initial={editor.draft}
+          seen={editor.seen}
           conflict={editor.conflict}
           systems={systems}
           t={t}
-          onSave={(draft) => saveSystem(editor, draft)}
-          onDelete={() => {
+          store={storeFromDialog}
+          onCreate={(draft) => {
             closeEditor()
-            if (editor.seen) persist(deleteSystem(editor.seen))
+            persist(addSystem(draft))
+          }}
+          onDelete={(seen) => {
+            closeEditor()
+            persist(deleteSystem(seen))
           }}
           onClose={closeEditor}
         />

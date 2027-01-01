@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// id: ADR-0001
+// id: ADR-0001 ADR-2027-01-01-n4s
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -54,7 +54,11 @@ class BoardWindow {
   }
 
   async sees(text: string) {
-    await act(async () => vi.waitFor(() => expect(this.page.textContent).toContain(text)))
+    // Each try has its own act, so that the page renders what a timer of the form started.
+    await vi.waitFor(async () => {
+      await act(async () => {})
+      expect(this.page.textContent).toContain(text)
+    })
   }
 
   async click(text: string) {
@@ -64,16 +68,15 @@ class BoardWindow {
   }
 
   async fill(label: string, value: string) {
-    const field = [...this.page.querySelectorAll('dialog label')].find((item) => item.textContent === label)
-    const input = field?.querySelector('input')
-    if (!input) throw new Error(`No field ${label}`)
+    const input = this.input(label)
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
   }
 
-  async save() {
+  /** Presses Enter in the form, which is "Done" for a system and "Add" for a new one. */
+  async submit() {
     await act(async () => {
       this.page.querySelector('dialog form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
@@ -82,13 +85,13 @@ class BoardWindow {
   async add(name: string) {
     await this.click('Add system')
     await this.fill('Name', name)
-    await this.save()
+    await this.submit()
   }
 
   async editNote(note: string) {
     await this.click('Edit')
     await this.fill('Note', note)
-    await this.save()
+    await this.submit()
   }
 
   async importFile(html: string) {
@@ -96,6 +99,17 @@ class BoardWindow {
     if (!input) throw new Error('No file input')
     Object.defineProperty(input, 'files', { value: [new File([html], 'bookmarks.html')] })
     await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
+  }
+
+  input(label: string) {
+    const field = [...this.page.querySelectorAll('dialog label')].find((item) => item.textContent === label)
+    const input = field?.querySelector('input')
+    if (!input) throw new Error(`No field ${label}`)
+    return input
+  }
+
+  has(text: string) {
+    return [...this.page.querySelectorAll('button')].some((item) => item.textContent === text)
   }
 
   get message() {
@@ -143,7 +157,7 @@ describe('text that the owner wrote into the file by hand', () => {
     await page.click('Edit')
     expect(page.dialog?.querySelector('pre')?.textContent).toBe('Call Anna first')
     await page.fill('Note', 'new')
-    await page.save()
+    await page.submit()
     await page.sees('Saved')
     expect(markdown).toMatch(/note: new\n\nCall Anna first\n$/)
   })
@@ -153,7 +167,7 @@ describe('text that the owner wrote into the file by hand', () => {
     await page.click('Edit')
     changeFile('# Office\n\nAsk Anna\n\n## Mail\nid: mail\nnote: old\nCall Anna first\n')
     await page.fill('Note', 'new')
-    await page.save()
+    await page.submit()
     await page.sees('Saved. The board was changed outside this window.')
     expect(markdown).toContain('# Office\n\nAsk Anna\n\n## Mail\nid: mail\nnote: new\n\nCall Anna first\n')
   })
@@ -193,17 +207,17 @@ describe('the board in two windows', () => {
     expect(markdown).toContain('note: from the first')
   })
 
-  it('replaces the other version when the owner saves again', async () => {
+  it('replaces the other version when the owner takes the own one', async () => {
     const [first, second] = [await BoardWindow.open(), await BoardWindow.open()]
     await first.editNote('from the first')
     await second.editNote('from the second')
     await second.sees('The other version')
-    await second.save()
+    await second.click('Use my version')
     await second.sees('Saved')
     expect(markdown).toContain('note: from the second')
   })
 
-  it('adds a system again that the other window deleted, when the owner saves again', async () => {
+  it('adds a system again that the other window deleted, when the owner adds it', async () => {
     markdown += 'Call Anna first\n'
     const [first, second] = [await BoardWindow.open(), await BoardWindow.open()]
     await first.click('Edit')
@@ -213,8 +227,8 @@ describe('the board in two windows', () => {
     expect(markdown).not.toContain('Mail')
     await second.editNote('still needed')
     await second.sees('This system was deleted outside this window')
-    await second.sees('Save writes this text into the file again.')
-    await second.save()
+    await second.sees('Add writes this text into the file again.')
+    await second.submit()
     await second.sees('Saved')
     expect(markdown).toContain('note: still needed\n\nCall Anna first\n')
   })
@@ -379,7 +393,7 @@ describe('a save that is slow or fails', () => {
     await first.add('Calendar')
     await second.click('Edit')
     await second.fill('Note', 'of the second')
-    await second.save()
+    await second.submit()
     await second.sees('Saved')
     expect(markdown).toMatch(/id: wiki\n\n[^]*id: wiki-2\nnote: of the second/)
   })
@@ -403,5 +417,154 @@ describe('a save that is slow or fails', () => {
     await board.enter()
     await board.sees('Could not save the local file.')
     await board.sees('Wiki')
+  })
+})
+
+/** Longer than the quiet time after which the form saves. */
+const quiet = () => act(async () => new Promise((resolve) => setTimeout(resolve, 800)))
+
+describe('the form of a system, which has no save button', () => {
+  it('stores a change by itself and stays open with the focus and the text', async () => {
+    const board = await BoardWindow.open()
+    await board.click('Edit')
+    const dialog = board.dialog
+    board.input('Note').focus()
+    await board.fill('Note', 'typed ')
+    await board.sees('Saved.')
+    expect(markdown).toContain('note: typed')
+    expect(board.dialog).toBe(dialog)
+    expect(document.activeElement).toBe(board.input('Note'))
+    expect(board.input('Note').value).toBe('typed ')
+    expect(board.has('Save')).toBe(false)
+  })
+
+  it('stores two changes after each other without a conflict with itself', async () => {
+    const board = await BoardWindow.open()
+    await board.click('Edit')
+    await board.fill('Note', 'one')
+    await board.sees('Saved.')
+    await board.fill('Note', 'two')
+    await act(async () => vi.waitFor(() => expect(markdown).toContain('note: two')))
+    expect(board.page.textContent).not.toContain('outside this window')
+  })
+
+  it('does not store an invalid value, names the field, and closes without it', async () => {
+    const board = await BoardWindow.open()
+    await board.click('Edit')
+    await board.fill('Name', '')
+    await board.sees('A name is required.')
+    await quiet()
+    await board.click('Done')
+    expect(board.dialog).not.toBeNull()
+    expect(revision).toBe(1)
+    await board.click('Close without saving')
+    expect(board.dialog).toBeNull()
+    expect(revision).toBe(1)
+  })
+
+  it('keeps the text of a failed write, and closes without it for good', async () => {
+    const board = await BoardWindow.open()
+    saveFails = true
+    await board.click('Edit')
+    await board.fill('Note', 'lost?')
+    await board.click('Done')
+    await board.sees('Not saved. Could not save the local file.')
+    expect(board.input('Note').value).toBe('lost?')
+    saveFails = false
+    await board.click('Close without saving')
+    expect(board.dialog).toBeNull()
+    await board.add('Wiki')
+    await board.sees('Saved')
+    expect(markdown).toContain('note: old')
+  })
+
+  it('stores the text of a failed write on another try', async () => {
+    const board = await BoardWindow.open()
+    saveFails = true
+    await board.click('Edit')
+    await board.fill('Note', 'again')
+    await board.sees('Not saved.')
+    saveFails = false
+    await board.click('Try to save again')
+    await board.sees('Saved.')
+    expect(markdown).toContain('note: again')
+  })
+
+  it('keeps a failed change of an owner who leaves the page', async () => {
+    const board = await BoardWindow.open()
+    saveFails = true
+    await board.click('Edit')
+    await board.fill('Note', 'kept')
+    await board.leave()
+    await board.enter()
+    await board.sees('Could not save the local file.')
+    await board.sees('kept')
+  })
+
+  it('counts the own save whose answer got lost as no change from outside', async () => {
+    const board = await BoardWindow.open()
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const response = await answer(url, init)
+      if (init?.method === 'PUT') throw new TypeError('connection lost')
+      return response
+    })
+    await board.click('Edit')
+    await board.fill('Note', 'first')
+    await board.sees('Not saved.')
+    vi.stubGlobal('fetch', answer)
+    await board.fill('Note', 'second')
+    await board.click('Done')
+    await act(async () => vi.waitFor(() => expect(board.dialog).toBeNull()))
+    expect(markdown).toContain('note: second')
+    expect(board.page.textContent).not.toContain('outside this window')
+  })
+
+  it('writes nothing over the other window before the owner chooses, and keeps what is typed', async () => {
+    const [first, second] = [await BoardWindow.open(), await BoardWindow.open()]
+    await second.click('Edit')
+    await first.editNote('from the first')
+    await second.fill('Note', 'from the second')
+    await second.sees('The other version')
+    await second.fill('Note', 'from the second, and more')
+    await quiet()
+    await second.submit()
+    expect(second.input('Note').value).toBe('from the second, and more')
+    expect(markdown).toContain('note: from the first')
+    await second.click('Use my version')
+    await second.sees('Saved.')
+    expect(markdown).toContain('note: from the second, and more')
+  })
+
+  it('deletes a system right after a change of it', async () => {
+    const board = await BoardWindow.open()
+    await board.click('Edit')
+    await board.fill('Note', 'new')
+    await board.click('Delete')
+    await board.click('Delete system')
+    await act(async () => vi.waitFor(() => expect(markdown).not.toContain('Mail')))
+    expect(board.page.textContent).not.toContain('was not deleted')
+  })
+
+  it('does not delete when the change on its way finds a change of the other window', async () => {
+    const [first, second] = [await BoardWindow.open(), await BoardWindow.open()]
+    await second.click('Edit')
+    await first.editNote('from the first')
+    await second.fill('Note', 'from the second')
+    await second.click('Delete')
+    await second.click('Delete system')
+    await second.sees('The other version')
+    expect(second.input('Note').value).toBe('from the second')
+    expect(markdown).toContain('note: from the first')
+  })
+
+  it('stores a new system only with the button that adds it', async () => {
+    const board = await BoardWindow.open()
+    await board.click('Add system')
+    await board.fill('Name', 'Wiki')
+    await quiet()
+    expect(revision).toBe(1)
+    await board.click('Add')
+    await board.sees('Saved')
+    expect(markdown).toContain('## Wiki')
   })
 })

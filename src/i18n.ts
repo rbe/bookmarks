@@ -1,3 +1,4 @@
+import { SAVE_LABELS } from '@rbe/orgme-ui'
 import type { Language } from './language'
 
 const number = (value: number, locale: string) => value.toLocaleString(locale)
@@ -31,16 +32,20 @@ const de = {
   notReplaced:
     'Das Board wurde außerhalb dieses Fensters geändert, deshalb hat das Beispiel es nicht ersetzt. Lies das Board und lade das Beispiel erneut, wenn du das noch willst.',
   editConflict:
-    'Dieses System wurde außerhalb dieses Fensters geändert, während du es bearbeitet hast. Das Formular enthält deine Fassung. „Speichern“ ersetzt die andere Fassung. „Abbrechen“ behält die andere Fassung.',
+    'Dieses System wurde außerhalb dieses Fensters geändert, während du es bearbeitet hast. Das Formular enthält deine Fassung. Noch ist nichts ersetzt. „Meine Fassung übernehmen“ ersetzt die andere Fassung. „Abbrechen“ behält die andere Fassung.',
   editDeleted:
-    'Dieses System wurde außerhalb dieses Fensters gelöscht, während du es bearbeitet hast. Das Formular enthält deine Fassung. „Speichern“ fügt es wieder hinzu. „Abbrechen“ lässt es gelöscht.',
+    'Dieses System wurde außerhalb dieses Fensters gelöscht, während du es bearbeitet hast. Das Formular enthält deine Fassung. „Anlegen“ fügt es wieder hinzu. „Abbrechen“ lässt es gelöscht.',
   otherVersion: 'Die andere Fassung',
   outdatedServer: 'Der Bookmarks-Server ist älter als diese Seite. Aktualisiere ihn und starte ihn neu.',
   loadFailed:
     'Die lokale Datei ließ sich nicht lesen. Starte die App mit make dev oder make run, damit sie lokal schreiben kann.',
   pinned: 'Angeheftet',
   edit: 'Bearbeiten',
-  save: 'Speichern',
+  create: 'Anlegen',
+  useMine: 'Meine Fassung übernehmen',
+  notStored: 'Nicht gespeichert. Die lokale Datei ließ sich nicht speichern.',
+  choose: 'Noch nicht gespeichert. Wähle zuerst eine Fassung.',
+  saveLabels: SAVE_LABELS.de,
   cancel: 'Abbrechen',
   delete: 'Löschen',
   confirmDelete: 'System löschen',
@@ -59,7 +64,7 @@ const de = {
     'Zusätzliche Felder sind ein weiterer Weg zum Gruppieren. env, customer, site – jeder Name, den du dir ausdenkst.',
   otherText: 'Anderer Text in der Datei',
   otherTextHint: 'Die Seite behält diesen Text. Ändere ihn in der Datei. „Löschen“ entfernt ihn auch.',
-  otherTextAgain: '„Speichern“ schreibt diesen Text wieder in die Datei.',
+  otherTextAgain: '„Anlegen“ schreibt diesen Text wieder in die Datei.',
   pinnedLabel: 'Oben anheften',
   noLinks: 'Keine Links',
   emptyTitle: 'Ein Board für die Systeme, die du wirklich nutzt',
@@ -136,15 +141,19 @@ const en: Messages = {
   notReplaced:
     'The board was changed outside this window, so the sample did not replace it. Read the board, and load the sample again if you still want to.',
   editConflict:
-    'This system was changed outside this window while you edited it. The form holds your version. Save replaces the other version. Cancel keeps the other version.',
+    'This system was changed outside this window while you edited it. The form holds your version. Nothing is replaced yet. “Use my version” replaces the other version. Cancel keeps the other version.',
   editDeleted:
-    'This system was deleted outside this window while you edited it. The form holds your version. Save adds it again. Cancel leaves it deleted.',
+    'This system was deleted outside this window while you edited it. The form holds your version. Add puts it back. Cancel leaves it deleted.',
   otherVersion: 'The other version',
   outdatedServer: 'The Bookmarks server is older than this page. Update it and start it again.',
   loadFailed: 'Could not read the local file. Start the app with make dev or make run so it can write locally.',
   pinned: 'Pinned',
   edit: 'Edit',
-  save: 'Save',
+  create: 'Add',
+  useMine: 'Use my version',
+  notStored: 'Not saved. Could not save the local file.',
+  choose: 'Not saved yet. Choose a version first.',
+  saveLabels: SAVE_LABELS.en,
   cancel: 'Cancel',
   delete: 'Delete',
   confirmDelete: 'Delete system',
@@ -162,7 +171,7 @@ const en: Messages = {
   fieldHint: 'Extra fields are another way to group. env, customer, site — any name you invent.',
   otherText: 'Other text in the file',
   otherTextHint: 'The page keeps this text. Change it in the file. Delete also removes it.',
-  otherTextAgain: 'Save writes this text into the file again.',
+  otherTextAgain: 'Add writes this text into the file again.',
   pinnedLabel: 'Pin to the top',
   noLinks: 'No links',
   emptyTitle: 'A board for the systems you actually use',

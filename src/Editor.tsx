@@ -1,40 +1,12 @@
+import { DoneButtons, leaveWhenStored, SaveState, useAutosave } from '@rbe/orgme-ui'
 import { useEffect, useId, useRef, useState } from 'react'
+import { NotStored } from './boardFile'
+import type { BoardChange } from './changes'
 import { differences } from './differences'
 import type { Messages } from './i18n'
-import { isFieldKey, sanitizeHref } from './markdown'
+import { draftOf, toForm, type FormState } from './systemForm'
+import { useStoredSystem, type EditConflict } from './systemStore'
 import type { System } from './types'
-
-type FieldRow = { key: string; value: string }
-type LinkRow = { label: string; href: string; role: string }
-
-type FormState = {
-  name: string
-  subject: string
-  task: string
-  summary: string
-  note: string
-  tags: string
-  pinned: boolean
-  fields: FieldRow[]
-  links: LinkRow[]
-}
-
-function toForm(system: System): FormState {
-  const fields = Object.entries(system.fields).map(([key, value]) => ({ key, value }))
-  return {
-    name: system.name,
-    subject: system.subject,
-    task: system.task,
-    summary: system.summary,
-    note: system.note,
-    tags: system.tags.join(', '),
-    pinned: system.pinned,
-    fields,
-    links: system.links.length ? system.links.map((link) => ({ ...link })) : [{ label: '', href: '', role: '' }],
-  }
-}
-
-type EditorError = 'required' | 'badUrl' | 'reservedField' | 'badField' | 'duplicateField'
 
 /** Says what happened to the system outside this window, and what that version holds. */
 function ConflictNotice({ draft, other, t }: { draft: System; other: System | null; t: Messages }) {
@@ -63,28 +35,94 @@ function ConflictNotice({ draft, other, t }: { draft: System; other: System | nu
 
 export function Editor({
   initial,
-  conflict,
+  seen,
+  conflict: openedWith,
   systems,
   t,
-  onSave,
+  store,
+  onCreate,
   onDelete,
   onClose,
 }: {
   initial: System
-  /** Set when `initial` could not be saved. `other` is the version in the file, or null when it is deleted. */
-  conflict?: { other: System | null }
+  /** The system as the owner last saw it, or null for a new one. */
+  seen: System | null
+  /** Set when `initial` could not be saved and no dialog was open any more. */
+  conflict?: EditConflict
   systems: System[]
   t: Messages
-  onSave: (system: System) => void
-  onDelete: () => void
-  onClose: () => void
+  store: (change: BoardChange, isOpen: () => boolean) => Promise<void>
+  onCreate: (system: System) => void
+  onDelete: (seen: System) => void
+  onClose: (hadConflict: boolean) => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const formId = useId()
   const [form, setForm] = useState<FormState>(() => toForm(initial))
-  const [error, setError] = useState<EditorError | null>(null)
+  const [attempted, setAttempted] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const creating = initial.id === ''
+  // Counts the choices for the own version, so that the draft goes out also when it did not change since.
+  const [round, setRound] = useState(0)
+  const gone = useRef(false)
+  const stored = useStoredSystem({ seen, initial, conflict: openedWith, store })
+  const { conflict } = stored
+  // A system that is gone from the file is a new one again.
+  const creating = seen === null || conflict?.other === null
+  const { draft, error } = draftOf(form, initial)
+  const value = creating || conflict || !draft ? null : { draft, round }
+  const save = useAutosave(value, stored.write, { typed: form })
+  const { flush } = save
+  // After the choice, the last error is still the conflict until the own version is stored.
+  const chosen = !conflict && save.error instanceof NotStored && save.error.conflict !== null
+
+  useEffect(() => {
+    // The own version goes out at once, and not after the quiet time.
+    if (round > 0) void flush()
+  }, [round, flush])
+
+  function close() {
+    // The first call wins. A second one would close the dialog that waits behind this one.
+    if (gone.current) return
+    gone.current = true
+    onClose(stored.hadConflict())
+  }
+
+  /** Escape and a click beside the dialog. In a conflict, only a button decides. */
+  function dismiss() {
+    if (creating && !conflict) close()
+    else if (!conflict) void leaveWhenStored(save, close)
+  }
+
+  function submit() {
+    if (!creating) {
+      if (!conflict) void leaveWhenStored(save, close)
+      return
+    }
+    setAttempted(true)
+    if (draft) onCreate({ ...draft, id: '', text: stored.shown.text })
+  }
+
+  function useMine() {
+    stored.resolveConflict()
+    setRound((current) => current + 1)
+    dialogRef.current?.querySelector('input')?.focus()
+  }
+
+  async function remove() {
+    // A change on its way goes first, so that the deletion does not count it as one of another window.
+    if (!conflict && !(await save.flush())) {
+      // The write found a change of another window. The owner reads it before a deletion.
+      if (stored.isBlocked()) return setConfirming(false)
+      save.discard()
+    }
+    gone.current = true
+    onDelete(stored.seen())
+  }
+
+  function invalidText() {
+    if (conflict) return t.choose
+    return error ? t[error] : undefined
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -99,64 +137,6 @@ export function Editor({
   const subjects = [...new Set(systems.map((system) => system.subject).filter(Boolean))]
   const tasks = [...new Set(systems.map((system) => system.task).filter(Boolean))]
 
-  function save() {
-    const name = form.name.trim()
-    if (!name) {
-      setError('required')
-      return
-    }
-    const links = []
-    for (const link of form.links) {
-      const href = link.href.trim()
-      const label = link.label.trim()
-      if (!href && !label) continue
-      const safe = sanitizeHref(href)
-      if (!safe) {
-        setError('badUrl')
-        return
-      }
-      links.push({ label: label || safe, href: safe, role: link.role.trim().replace(/\s+/g, '') })
-    }
-    const fields: Record<string, string> = {}
-    const seen = new Set<string>()
-    for (const field of form.fields) {
-      const key = field.key.trim().toLowerCase()
-      const value = field.value.trim()
-      if (!key && !value) continue
-      if (!isFieldKey(key)) {
-        setError(
-          key && ['id', 'summary', 'note', 'task', 'tags', 'pinned', 'subject', 'name'].includes(key)
-            ? 'reservedField'
-            : 'badField',
-        )
-        return
-      }
-      if (seen.has(key)) {
-        setError('duplicateField')
-        return
-      }
-      seen.add(key)
-      if (value) fields[key] = value
-    }
-    const draft: System = {
-      ...initial,
-      name,
-      subject: form.subject.trim() || 'General',
-      task: form.task.trim(),
-      summary: form.summary.trim(),
-      note: form.note.trim(),
-      tags: form.tags
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter(Boolean)
-        .filter((tag, index, all) => all.findIndex((item) => item.toLowerCase() === tag.toLowerCase()) === index),
-      pinned: form.pinned,
-      fields,
-      links,
-    }
-    onSave(draft)
-  }
-
   return (
     <dialog
       ref={dialogRef}
@@ -164,24 +144,25 @@ export function Editor({
       aria-labelledby={`${formId}-title`}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        dismiss()
       }}
       onClick={(event) => {
-        if (event.target === dialogRef.current) onClose()
+        if (event.target === dialogRef.current) dismiss()
       }}
     >
       <form
+        onBlur={save.onBlur}
         onSubmit={(event) => {
           event.preventDefault()
-          save()
+          submit()
         }}
       >
         <header className="dialog-head">
-          <h2 id={`${formId}-title`}>{creating ? t.add : initial.name}</h2>
+          <h2 id={`${formId}-title`}>{creating ? t.add : stored.shown.name}</h2>
           {initial.id ? <code>{initial.id}</code> : null}
         </header>
         <div className="dialog-body">
-          {conflict ? <ConflictNotice draft={initial} other={conflict.other} t={t} /> : null}
+          {conflict ? <ConflictNotice draft={draft ?? initial} other={conflict.other} t={t} /> : null}
           <label className="field">
             {t.name}
             <input
@@ -358,19 +339,27 @@ export function Editor({
               <option key={role} value={role} />
             ))}
           </datalist>
-          {initial.text ? (
+          {stored.shown.text ? (
             <section className="other-text">
               <h3 id={`${formId}-other`}>{t.otherText}</h3>
               <p className="hint">{creating ? t.otherTextAgain : t.otherTextHint}</p>
               <pre className="ui-source" tabIndex={0} role="region" aria-labelledby={`${formId}-other`}>
-                {initial.text}
+                {stored.shown.text}
               </pre>
             </section>
           ) : null}
-          {error ? <p className="error">{t[error]}</p> : null}
+          {creating && attempted && error ? <p className="error">{t[error]}</p> : null}
+          {creating ? null : (
+            <SaveState
+              save={chosen ? { ...save, phase: 'saving', stuck: false } : save}
+              labels={t.saveLabels}
+              invalid={invalidText()}
+              problemText={() => t.notStored}
+            />
+          )}
         </div>
         <footer className="ui-modal-actions">
-          {creating ? null : (
+          {seen === null || conflict?.other === null ? null : (
             <button
               type="button"
               className="ui-btn ui-btn--secondary danger"
@@ -379,18 +368,30 @@ export function Editor({
                   setConfirming(true)
                   return
                 }
-                onDelete()
+                void remove()
               }}
             >
               {confirming ? t.confirmDelete : t.delete}
             </button>
           )}
-          <button type="button" className="ui-btn ui-btn--secondary" onClick={onClose}>
-            {t.cancel}
-          </button>
-          <button type="submit" className="ui-btn ui-btn--primary">
-            {t.save}
-          </button>
+          {creating || conflict ? (
+            <>
+              <button type="button" className="ui-btn ui-btn--secondary" onClick={close}>
+                {t.cancel}
+              </button>
+              {creating ? (
+                <button type="submit" className="ui-btn ui-btn--primary">
+                  {t.create}
+                </button>
+              ) : (
+                <button type="button" className="ui-btn ui-btn--primary" onClick={useMine}>
+                  {t.useMine}
+                </button>
+              )}
+            </>
+          ) : (
+            <DoneButtons save={save} labels={t.saveLabels} onDone={close} submit />
+          )}
         </footer>
       </form>
     </dialog>

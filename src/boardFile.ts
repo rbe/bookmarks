@@ -17,6 +17,21 @@ export type BoardListener = { show: (view: BoardView) => void; report: (outcome:
 
 type NextBoard = Extract<ChangeResult, { systems: System[] }>
 
+/** Why the change of an open form is not stored. `conflict` is null when the save failed. */
+export class NotStored extends Error {
+  constructor(readonly conflict: Conflict | null) {
+    super('The change is not stored')
+  }
+}
+
+/** An open form that waits for the save of its change. */
+type Form = {
+  /** Says whether the form is still there. It then keeps the typed text and shows the problem itself. */
+  isOpen: () => boolean
+  resolve: () => void
+  reject: (problem: NotStored) => void
+}
+
 /** A save whose answer did not arrive. The server may have written it. */
 type Unanswered = { change: BoardChange; markdown: string; result: NextBoard }
 
@@ -41,6 +56,7 @@ class BoardFile {
   private unanswered: Unanswered | null = null
   private listener: BoardListener | null = null
   private unreported: Outcome[] = []
+  private readonly forms = new Map<BoardChange, Form>()
 
   constructor(private readonly apiBase: string) {}
 
@@ -76,6 +92,16 @@ class BoardFile {
     return this.queue
   }
 
+  /**
+   * As `change`, but rejects with `NotStored` when the change is not stored. While the form is open, such a
+   * change is withdrawn and the page does not report it. A form that is gone gets the same as `change`.
+   */
+  store(change: BoardChange, isOpen: () => boolean): Promise<void> {
+    const stored = new Promise<void>((resolve, reject) => this.forms.set(change, { isOpen, resolve, reject }))
+    void this.change(change)
+    return stored
+  }
+
   private read(dropped: BoardChange[]): Promise<void> {
     const loaded = this.queue.then(async () => {
       await this.load()
@@ -109,16 +135,38 @@ class BoardFile {
 
   private async saveWaiting(): Promise<void> {
     while (this.waiting.length > 0) {
-      const outcome = await this.save(this.waiting[0]).catch((error: unknown): Outcome => {
+      const change = this.waiting[0]
+      const outcome = await this.save(change).catch((error: unknown): Outcome => {
         console.error('Bookmarks: the save failed', error)
         return { kind: 'failed' }
       })
-      if (outcome.kind !== 'failed') this.waiting.shift()
+      if (outcome.kind === 'failed') return this.stopAt(change)
+      this.waiting.shift()
       this.showBoard()
-      this.report(outcome)
-      if (outcome.kind === 'failed') return
+      if (!this.answerForm(change, outcome)) this.report(outcome)
     }
     this.outsideChanges = false
+  }
+
+  /** Returns true when an open form takes the outcome, so the page must not report it. */
+  private answerForm(change: BoardChange, outcome: Outcome): boolean {
+    const form = this.forms.get(change)
+    if (!form) return false
+    this.forms.delete(change)
+    if (outcome.kind === 'saved') {
+      form.resolve()
+      return false
+    }
+    form.reject(new NotStored(outcome.kind === 'conflict' ? outcome.conflict : null))
+    return form.isOpen()
+  }
+
+  /** After a failed save no later change goes out, so each open form takes its change back. */
+  private stopAt(failed: BoardChange): void {
+    const taken = this.waiting.filter((change) => this.answerForm(change, { kind: 'failed' }))
+    this.waiting = this.waiting.filter((change) => !taken.includes(change))
+    this.showBoard()
+    if (!taken.includes(failed)) this.report({ kind: 'failed' })
   }
 
   private async save(change: BoardChange): Promise<Outcome> {
@@ -138,16 +186,19 @@ class BoardFile {
     return { kind: 'saved', merged: this.outsideChanges, imported }
   }
 
-  /** Reads the file when the last save of `change` got no answer. Without this, a new system would come twice. */
+  /**
+   * Reads the file when the last save got no answer. Without this, a new system would come twice, and the own
+   * save would count as a change from outside.
+   */
   private async saveThatArrived(change: BoardChange): Promise<Outcome | null> {
     const sent = this.unanswered
-    if (sent?.change !== change) return null
+    if (!sent) return null
     const { revision } = this
     await this.load()
     this.unanswered = null
-    if (this.markdown === sent.markdown) return this.savedOutcome(sent.result)
-    if (this.revision !== revision) this.outsideChanges = true
-    return null
+    const arrived = this.markdown === sent.markdown
+    if (!arrived && this.revision !== revision) this.outsideChanges = true
+    return arrived && sent.change === change ? this.savedOutcome(sent.result) : null
   }
 
   /** Returns false when the file is newer than the board of this window. */
