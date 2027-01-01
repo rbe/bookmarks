@@ -3,6 +3,7 @@ import { Shell, Sidebar } from '@rbe/orgme-ui'
 import { SHELL_LABELS } from './App.texts'
 import { useOwnLanguage, type Language } from './language'
 import { LanguageSwitch } from './LanguageSwitch'
+import { SignedOutNotice, SignOutLink } from './Login'
 import { navGroups, routes } from './ui'
 
 const BoardRoute = routes[0].Page
@@ -35,10 +36,16 @@ export function App() {
           brand={group.title}
           groups={[group]}
           currentId="bookmarks-board"
-          footer={<LanguageSwitch language={language} choose={choose} />}
+          footer={
+            <>
+              <SignOutLink language={language} />
+              <LanguageSwitch language={language} choose={choose} />
+            </>
+          }
         />
       )}
     >
+      <SignedOutNotice language={language} />
       <BoardRoute apiBase="" language={language} />
     </Shell>
   )
