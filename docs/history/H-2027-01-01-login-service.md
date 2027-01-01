@@ -13,10 +13,10 @@ proposals: []
 
 Bookmarks on its own lets the login service `rbe/orgme-login` sign the browser in, when its image is on the machine. Out of scope: Bookmarks under OrgMe, the launcher, and `make dev`.
 
-- rule change: ADR-0003: "Own login service", 2027-01-01.
+- rule change: [ADR-0003](../adr/ADR-0003.md): "Own login service", 2027-01-01.
 - size: large, because it changes who may call the API and adds a protocol.
 - boundary: `server/login-gate.mjs` decides who may pass, and only it asks `server/login-service.mjs`. The routes know nothing of the sign-in.
-- pattern: the gate repeats the rules of `server/src/access/` in `rbe/orgme`, because the contract package holds no server code (ADR-0001 of `rbe/orgme-contract`, alternatives). It uses only Node, because the image has no npm package.
+- pattern: the gate repeats the rules of `server/src/access/` in `rbe/orgme`, because the contract package holds no server code ([ADR-0001](../adr/ADR-0001.md) of `rbe/orgme-contract`, alternatives). It uses only Node, because the image has no npm package.
 - security: two new open routes, one secret read from a folder, one new outbound address on this machine.
 - privacy: no personal data. No token and no code in the log.
 - ux-ui-design: a link "Abmelden", and a notice when the sign-in ends. German and English.
@@ -40,7 +40,7 @@ Bookmarks on its own lets the login service `rbe/orgme-login` sign the browser i
 - observability: each failure of the service writes one line.
 - performance: one question a minute for each token, proven by a test.
 
-Other findings, all fixed: the npm package did not ship the two new server files. ADR-0006 and the glossary did not name the sign-in. The start script took a silent Podman for a missing image.
+Other findings, all fixed: the npm package did not ship the two new server files. [ADR-0006](../adr/ADR-0006.md) and the glossary did not name the sign-in. The start script took a silent Podman for a missing image.
 
 Tested with the two images in a real browser: sign-in, sign-out, and the notice a minute later. Not tested on a Mac.
 
