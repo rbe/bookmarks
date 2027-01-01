@@ -51,14 +51,18 @@ export function addSystem(system: System): BoardChange {
   }
 }
 
-/** Replaces the system `seen`, which the owner opened, with `draft`. */
-export function editSystem(seen: System, draft: System): BoardChange {
+/**
+ * Replaces the system `seen`, which the owner opened, with `draft`. `unconfirmed` holds the drafts of this
+ * form whose save got no answer. The file can hold one of them, and that is no change of another window.
+ */
+export function editSystem(seen: System, draft: System, unconfirmed: System[] = []): BoardChange {
   return (systems) => {
     const before = withCurrentId(seen)
     const other = systems.find((item) => item.id === before.id) ?? null
     const text = (other ?? draft).text
     const next = withAddedId({ ...draft, id: before.id, text }, addedIds.get(seen))
-    if (!other || !(sameFields(other, before) || sameFields(other, next))) {
+    const own = [before, next, ...unconfirmed.map((sent) => ({ ...sent, id: before.id }))]
+    if (!other || !own.some((known) => sameFields(other, known))) {
       return { conflict: { kind: 'edit', draft: next, other } }
     }
     return { systems: systems.map((item) => (item === other ? next : item)) }

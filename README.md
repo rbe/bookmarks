@@ -61,7 +61,9 @@ GitHub Packages needs this in the consuming project's `.npmrc`:
 
 ## Two windows
 
-The board can be open in two windows, or in OrgMe and in an editor. A window that saves on an older board first takes over the changes of the other one, and says so. If both changed the same system, the form opens again and shows the other version. Save replaces that version, and Cancel keeps it.
+The board can be open in two windows, or in OrgMe and in an editor. A window that saves on an older board first takes over the changes of the other one, and says so. If both changed the same system, the form opens again and shows the other version. "Use my version" replaces that version, and "Cancel" keeps it.
+
+The form of a system has no save button. It stores each change at once. A new system is stored with "Add".
 
 ## Text by hand
 
