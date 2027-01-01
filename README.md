@@ -80,7 +80,7 @@ Open https://127.0.0.1:8445. `make run` builds the image from `build/dist`, star
 
 `make help` lists every target. A description that starts with "Match CI" is a job the GitHub workflow runs, so a laptop and CI share one command. Podman is the only container engine. `make ci` runs `setup`, `build`, `editorconfig`, `format`, `lint`, `test`, `integration`, `coverage`, `docs`, and `report` on a laptop. It does not publish.
 
-`make demo-data` writes an invented board and a bookmark file to `build/demo`, for a test without your own data. `make demo-data` of `rbe/finanzdesk` calls it for the demo data of OrgMe.
+`make demo-data` writes an invented board and a bookmark file to `build/demo`, for a test without your own data. `make demo-data` of `rbe/orgme` calls it for the demo data of OrgMe.
 
 ## Pipeline
 
