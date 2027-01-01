@@ -41,7 +41,7 @@ bookmarks --port 4173 --file data/board.md
 
 ### From `dashboard.md` to `board.md`
 
-Before version 4.0.0, the board file had the name `dashboard.md`. When there is no `board.md`, the app gives a `dashboard.md` in the same folder the new name and prints one line about it. The links and the texts in it stay as they are. When both files exist, the app opens `board.md` and does not touch the other one. A file that you name yourself with `--file` or `BOOKMARKS_FILE` keeps its name. A launcher from an older `make install` names `dashboard.md` itself. Run `make install` again to change that.
+Before version 4.0.0, the board file had the name `dashboard.md`. When there is no `board.md`, the app gives a `dashboard.md` in the same folder the new name and prints one line about it. The links and the texts in it stay as they are. When both files exist, the app opens `board.md` and does not touch the other one. The same holds for a `board.md` that you name with `--file` or `BOOKMARKS_FILE`. A file with a different name keeps it. A launcher from an older `make install` names `dashboard.md` itself. Run `make install` again to change that.
 
 ## HTTP API
 

@@ -122,7 +122,9 @@ export function handleBoardApi(req, res, activeStore = store) {
     try {
       const markdown = activeStore.read()
       body = { path: activeStore.file, revision: revisionOf(markdown), markdown }
-    } catch {
+    } catch (error) {
+      // The text of an fs error holds an absolute path, so only its code is logged.
+      console.error(`Bookmarks: read failed (${error.code ?? error.name})`)
       send(res, 'GET', 500, { error: 'read-failed' })
       return
     }
