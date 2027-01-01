@@ -8,7 +8,7 @@ export const LANGUAGES: { code: Language; name: string }[] = [
   { code: 'en', name: 'English' },
 ]
 
-const STORAGE_KEY = 'dashboard.language'
+const STORAGE_KEY = 'bookmarks.language'
 
 function isLanguage(value: unknown): value is Language {
   return value === 'de' || value === 'en'

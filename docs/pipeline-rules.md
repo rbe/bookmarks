@@ -6,7 +6,7 @@ The rules of the pipeline stand once, in the skills `r-project-setup` (the Make 
 
 | | |
 | --- | --- |
-| Image | `ghcr.io/rbe/dashboard` |
+| Image | `ghcr.io/rbe/bookmarks` |
 | Default branch | `master` |
 | Toolchain | Node 24 in the image |
 
@@ -16,7 +16,7 @@ Registry login is `make login`. It reads `REGISTRY_USER` and `REGISTRY_TOKEN` an
 
 `TAG_VERSION_FILE` names `package.json`. After a merge to the default branch that raises the version there, the CI job `release-tag` creates the tag `vX.Y.Z`. The tag starts no workflow.
 
-The app pipeline does not publish a GitHub release. `.github/workflows/publish-client.yml` comes from the template of `r-github-pipeline`. It publishes `@rbe/dashboard-client`.
+The app pipeline does not publish a GitHub release. `.github/workflows/publish-client.yml` comes from the template of `r-github-pipeline`. It publishes `@rbe/bookmarks-client`.
 
 ## Divergences
 

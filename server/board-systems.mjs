@@ -1,5 +1,5 @@
-import { blankSystem, isFieldKey, parseDashboard, sanitizeHref, serializeDashboard, uniqueId } from '../src/markdown.ts'
-import { DashboardInputError, revisionOf } from './dashboard-api.mjs'
+import { blankSystem, isFieldKey, parseBoard, sanitizeHref, serializeBoard, uniqueId } from '../src/markdown.ts'
+import { BoardInputError, revisionOf } from './board-api.mjs'
 
 // One system of the board at a time (docs/adr/ADR-2026-12-30-7xt.md). The page changes the whole file.
 
@@ -48,14 +48,14 @@ function holdsText(system, text) {
 
 function readBoard(store) {
   const markdown = store.read()
-  return { board: parseDashboard(markdown), revision: revisionOf(markdown) }
+  return { board: parseBoard(markdown), revision: revisionOf(markdown) }
 }
 
 /** Writes the systems and returns the board as the file now holds it. */
 function writeSystems(store, { board, revision }, systems) {
-  const markdown = serializeDashboard({ ...board, systems })
+  const markdown = serializeBoard({ ...board, systems })
   store.replace(markdown, revision)
-  return parseDashboard(markdown)
+  return parseBoard(markdown)
 }
 
 function systemOf(board, id) {
@@ -66,7 +66,7 @@ function systemOf(board, id) {
 
 function checkedLink(link) {
   if (!sanitizeHref(link.href)) {
-    throw new DashboardInputError(`the address ${link.href} is not an http or https address without a login`)
+    throw new BoardInputError(`the address ${link.href} is not an http or https address without a login`)
   }
   return { label: '', role: '', ...link }
 }
@@ -75,7 +75,7 @@ function checkedLink(link) {
 function mergedFields(before, given) {
   const keys = Object.keys(given)
   const wrong = keys.find((key) => !isFieldKey(key))
-  if (wrong !== undefined) throw new DashboardInputError(`${wrong} cannot be a key of fields`)
+  if (wrong !== undefined) throw new BoardInputError(`${wrong} cannot be a key of fields`)
   return { ...before, ...Object.fromEntries(keys.map((key) => [key.toLowerCase(), given[key]])) }
 }
 
@@ -86,7 +86,7 @@ function checkedTags(tags) {
 
 /** The system with each given field changed. Every other field stays. */
 function withInput(system, input) {
-  if (input.name !== undefined && !input.name.trim()) throw new DashboardInputError('the name is empty')
+  if (input.name !== undefined && !input.name.trim()) throw new BoardInputError('the name is empty')
   return {
     ...system,
     ...input,

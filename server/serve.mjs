@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { runDashboard } from './cli.mjs'
+import { runBookmarks } from './cli.mjs'
 import { filesystemAssets } from './server.mjs'
 
-await runDashboard({ readAsset: filesystemAssets(path.resolve('dist')) })
+await runBookmarks({ readAsset: filesystemAssets(path.resolve('dist')) })

@@ -4,7 +4,7 @@ import { inlined, spec } from '../shared/validate.mjs'
 // docs/adr/ADR-2026-12-30-7xt.md). The input of a tool is what shared/openapi.json says about its route.
 // No tool reaches a host outside the machine, so none is external.
 
-const SYSTEMS = '/api/dashboard/systems'
+const SYSTEMS = '/api/board/systems'
 
 /** Each tool: name, kind, operation, and what it does and answers. */
 const TOOLS = [

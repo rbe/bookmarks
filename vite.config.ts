@@ -1,17 +1,17 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
-import { handleDashboardApi, store } from './server/dashboard-api.mjs'
+import { handleBoardApi, store } from './server/board-api.mjs'
 import { handleSystemRoute, isSystemRoute } from './server/system-routes.mjs'
 
 export default defineConfig({
   plugins: [
     react(),
     {
-      name: 'local-dashboard-api',
+      name: 'local-bookmarks-api',
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const pathname = req.url?.split('?')[0] ?? ''
-          if (pathname === '/api/dashboard') handleDashboardApi(req, res)
+          if (pathname === '/api/board') handleBoardApi(req, res)
           else if (isSystemRoute(pathname)) handleSystemRoute(req, res, store, pathname)
           else next()
         })

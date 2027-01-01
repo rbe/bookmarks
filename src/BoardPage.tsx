@@ -1,6 +1,6 @@
 import { Card, EmptyState, ErrorState, PageHead } from '@rbe/orgme-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import sampleMarkdown from '../examples/dashboard.example.md?raw'
+import sampleMarkdown from '../examples/board.example.md?raw'
 import { OutdatedServerError } from './api'
 import { groupLabel, SystemCard, SystemFold, SystemRow } from './board'
 import { boardFileOf, type Outcome } from './boardFile'
@@ -11,7 +11,7 @@ import { Editor } from './Editor'
 import { fieldKeys, groupSystems, matches } from './group'
 import { MESSAGES } from './i18n'
 import { useTexts } from './language'
-import { blankSystem, parseDashboard } from './markdown'
+import { blankSystem, parseBoard } from './markdown'
 import { problemText, statusText, type LoadFailure, type Refusal, type Status } from './notices'
 import type { System, View } from './types'
 
@@ -45,17 +45,17 @@ function openConflict({ draft, other }: Extract<Conflict, { kind: 'edit' }>): Op
 }
 
 export type BoardPageProps = {
-  /** The start of the URL of the dashboard API (rule 9 of the contract). Empty on its own origin. */
+  /** The start of the URL of the Bookmarks API (rule 9 of the contract). Empty on its own origin. */
   apiBase: string
 }
 
 /** The board: one page of the UI package and of the own application (docs/adr/ADR-0006.md). */
 export function BoardPage({ apiBase }: BoardPageProps) {
-  const [view, setView] = useStored('aoc-dashboard.view', 'cards')
-  const [groupBy, setGroupBy] = useStored('aoc-dashboard.groupBy', 'subject')
+  const [view, setView] = useStored('bookmarks.view', 'cards')
+  const [groupBy, setGroupBy] = useStored('bookmarks.groupBy', 'subject')
   const [closed, setClosed] = useState<string[]>(() => {
     try {
-      const raw = JSON.parse(localStorage.getItem('aoc-dashboard.closed') || '[]')
+      const raw = JSON.parse(localStorage.getItem('bookmarks.closed') || '[]')
       return Array.isArray(raw) ? raw.filter((item) => typeof item === 'string') : []
     } catch {
       return []
@@ -83,7 +83,7 @@ export function BoardPage({ apiBase }: BoardPageProps) {
   const activeView: View = view === 'list' || view === 'collapse' ? view : 'cards'
 
   useEffect(() => {
-    localStorage.setItem('aoc-dashboard.closed', JSON.stringify(closed))
+    localStorage.setItem('bookmarks.closed', JSON.stringify(closed))
   }, [closed])
 
   useEffect(() => {
@@ -201,7 +201,7 @@ export function BoardPage({ apiBase }: BoardPageProps) {
   }
 
   return (
-    <div className="dashboard-ui">
+    <div className="bookmarks-ui">
       <PageHead
         title={t.title}
         sub={
@@ -258,7 +258,7 @@ export function BoardPage({ apiBase }: BoardPageProps) {
           disabled={!systems}
           onClick={() => {
             if ((systems?.length ?? 0) > 0 && !window.confirm(t.replaceSample)) return
-            if (systems) persist(replaceBoard(systems, parseDashboard(sampleMarkdown).systems))
+            if (systems) persist(replaceBoard(systems, parseBoard(sampleMarkdown).systems))
           }}
         >
           {t.sample}

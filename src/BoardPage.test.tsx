@@ -286,7 +286,7 @@ describe('the board in one window', () => {
     const page = document.body.appendChild(document.createElement('div'))
     roots.push(createRoot(page))
     await act(async () => roots[0].render(<BoardPage apiBase="/old-server" />))
-    expect(page.textContent).toContain('The dashboard server is older than this page.')
+    expect(page.textContent).toContain('The Bookmarks server is older than this page.')
     expect(page.textContent).not.toContain('Mail')
   })
 })

@@ -110,14 +110,14 @@ describe('the language of the page', () => {
   })
 
   it('switches in the own application and stores the choice', async () => {
-    localStorage.setItem('dashboard.language', 'en')
+    localStorage.setItem('bookmarks.language', 'en')
     await show(<App />)
     await sees('Local file')
     await click('Deutsch')
     await sees('Lokale Datei')
     expect(page.textContent).toContain('Menü öffnen')
     expect(document.documentElement.lang).toBe('de')
-    expect(localStorage.getItem('dashboard.language')).toBe('de')
+    expect(localStorage.getItem('bookmarks.language')).toBe('de')
     expect(requests).toBe(1)
   })
 })

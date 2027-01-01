@@ -1,4 +1,4 @@
-export type DashboardFile = {
+export type StoredBoard = {
   path: string
   /** Names the content of the file. Each save sends the revision that it changes. */
   revision: string
@@ -11,22 +11,22 @@ export class ConflictError extends Error {}
 /** The server is older than this page and answers without a revision, so a save could remove other changes. */
 export class OutdatedServerError extends Error {}
 
-/** The URL of the board route under apiBase, the start of the URL of the dashboard API. */
-export function dashboardUrl(apiBase: string): string {
-  return `${apiBase.replace(/\/+$/, '')}/api/dashboard`
+/** The URL of the board route under apiBase, the start of the URL of the Bookmarks API. */
+export function boardUrl(apiBase: string): string {
+  return `${apiBase.replace(/\/+$/, '')}/api/board`
 }
 
-export async function loadDashboard(apiBase: string): Promise<DashboardFile> {
-  const response = await fetch(dashboardUrl(apiBase))
+export async function loadBoard(apiBase: string): Promise<StoredBoard> {
+  const response = await fetch(boardUrl(apiBase))
   if (!response.ok) throw new Error('load-failed')
-  const file = (await response.json()) as DashboardFile
+  const file = (await response.json()) as StoredBoard
   if (typeof file.revision !== 'string') throw new OutdatedServerError()
   return file
 }
 
 /** Replaces the board and returns its new revision. Rejects with ConflictError when the file is not at `revision`. */
-export async function saveDashboard(apiBase: string, markdown: string, revision: string): Promise<string> {
-  const response = await fetch(dashboardUrl(apiBase), {
+export async function saveBoard(apiBase: string, markdown: string, revision: string): Promise<string> {
+  const response = await fetch(boardUrl(apiBase), {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ revision, markdown }),

@@ -2,11 +2,11 @@
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { helpText, parseDashboardArgs } from './cli.mjs'
+import { helpText, parseBookmarksArgs } from './cli.mjs'
 
-describe('dashboard cli', () => {
+describe('bookmarks cli', () => {
   it('defaults to the local board file', () => {
-    expect(parseDashboardArgs([], {})).toEqual({
+    expect(parseBookmarksArgs([], {})).toEqual({
       host: '127.0.0.1',
       port: 4173,
       file: path.resolve('data/dashboard.md'),
@@ -14,20 +14,20 @@ describe('dashboard cli', () => {
       key: path.resolve('data/tls/key.pem'),
       help: false,
     })
-    expect(parseDashboardArgs(['-h'], {}).help).toBe(true)
+    expect(parseBookmarksArgs(['-h'], {}).help).toBe(true)
     expect(helpText()).toContain('--file')
     expect(helpText()).toContain('--cert')
     expect(helpText()).toContain('self-signed')
   })
 
   it('lets flags override the environment', () => {
-    const options = parseDashboardArgs(
+    const options = parseBookmarksArgs(
       ['--host=0.0.0.0', '--port', '8080', '--file', 'notes.md', '--cert', 'c.pem', '--key=k.pem'],
       {
         PORT: '1',
-        DASHBOARD_FILE: 'ignored.md',
-        DASHBOARD_TLS_CERT: 'ignored-cert.pem',
-        DASHBOARD_TLS_KEY: 'ignored-key.pem',
+        BOOKMARKS_FILE: 'ignored.md',
+        BOOKMARKS_TLS_CERT: 'ignored-cert.pem',
+        BOOKMARKS_TLS_KEY: 'ignored-key.pem',
       },
     )
     expect(options.host).toBe('0.0.0.0')
@@ -37,12 +37,12 @@ describe('dashboard cli', () => {
     expect(options.key).toBe(path.resolve('k.pem'))
   })
 
-  it('reads PORT and DASHBOARD_FILE', () => {
-    const options = parseDashboardArgs([], {
+  it('reads PORT and BOOKMARKS_FILE', () => {
+    const options = parseBookmarksArgs([], {
       PORT: '9000',
-      DASHBOARD_FILE: 'board.md',
-      DASHBOARD_TLS_CERT: 'tls/cert.pem',
-      DASHBOARD_TLS_KEY: 'tls/key.pem',
+      BOOKMARKS_FILE: 'board.md',
+      BOOKMARKS_TLS_CERT: 'tls/cert.pem',
+      BOOKMARKS_TLS_KEY: 'tls/key.pem',
     })
     expect(options.port).toBe(9000)
     expect(options.file).toBe(path.resolve('board.md'))
@@ -51,14 +51,14 @@ describe('dashboard cli', () => {
   })
 
   it('rejects unknown arguments and bad ports', () => {
-    expect(() => parseDashboardArgs(['--port', 'nope'], {})).toThrow(/Invalid port/)
-    expect(() => parseDashboardArgs(['--file'], {})).toThrow(/Missing value/)
-    expect(() => parseDashboardArgs(['--cert'], {})).toThrow(/Missing value/)
-    expect(() => parseDashboardArgs(['--extra'], {})).toThrow(/Unknown argument/)
+    expect(() => parseBookmarksArgs(['--port', 'nope'], {})).toThrow(/Invalid port/)
+    expect(() => parseBookmarksArgs(['--file'], {})).toThrow(/Missing value/)
+    expect(() => parseBookmarksArgs(['--cert'], {})).toThrow(/Missing value/)
+    expect(() => parseBookmarksArgs(['--extra'], {})).toThrow(/Unknown argument/)
   })
 
   it('prints help without a production build', () => {
-    const result = spawnSync(process.execPath, ['server/bin/dashboard.mjs', '--help'], { encoding: 'utf8' })
+    const result = spawnSync(process.execPath, ['server/bin/bookmarks.mjs', '--help'], { encoding: 'utf8' })
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('--file')
   })

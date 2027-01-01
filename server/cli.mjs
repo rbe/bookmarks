@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { createStore } from './dashboard-api.mjs'
+import { createStore } from './board-api.mjs'
 import { startServer } from './server.mjs'
 import {
   loadToken,
@@ -13,17 +13,17 @@ import {
 import { ensureServerCertificate } from './tls-cert.mjs'
 
 export function helpText() {
-  return `dashboard — local markdown dashboard
+  return `bookmarks — local Markdown board for systems and links
 
 Usage:
-  dashboard [--host 127.0.0.1] [--port 4173] [--file data/dashboard.md]
+  bookmarks [--host 127.0.0.1] [--port 4173] [--file data/dashboard.md]
 
 Options:
   --host      Address to bind. Default: 127.0.0.1
   --port      Port to listen on. Default: 4173, or PORT
-  --file      Markdown file for the board. Default: data/dashboard.md, or DASHBOARD_FILE
-  --cert      PEM certificate. Default: data/tls/cert.pem, or DASHBOARD_TLS_CERT
-  --key       PEM private key. Default: data/tls/key.pem, or DASHBOARD_TLS_KEY
+  --file      Markdown file for the board. Default: data/dashboard.md, or BOOKMARKS_FILE
+  --cert      PEM certificate. Default: data/tls/cert.pem, or BOOKMARKS_TLS_CERT
+  --key       PEM private key. Default: data/tls/key.pem, or BOOKMARKS_TLS_KEY
   -h, --help  Show this help
 
 The board stays in the markdown file you choose.
@@ -35,7 +35,7 @@ Under OrgMe:
     HTTPS only on 127.0.0.1:4173. The certificate is tls/cert.pem and the
     key is tls/key.pem in this folder; a new self-signed pair is written
     when both are missing or the certificate has expired. The variable wins
-    over --host, --port, --file, PORT, DASHBOARD_FILE, and the TLS options.
+    over --host, --port, --file, PORT, BOOKMARKS_FILE, and the TLS options.
   ORGME_TOKEN_FILE
     Every request needs Authorization: Bearer <token>.
     A missing file gets a new token with mode 0600.`
@@ -47,12 +47,12 @@ function take(argv, index, flag) {
   return value
 }
 
-export function parseDashboardArgs(argv, env = process.env) {
+export function parseBookmarksArgs(argv, env = process.env) {
   let host = '127.0.0.1'
   let port = env.PORT ? Number(env.PORT) : 4173
-  let file = env.DASHBOARD_FILE || path.join('data', 'dashboard.md')
-  let cert = env.DASHBOARD_TLS_CERT || path.join('data', 'tls', 'cert.pem')
-  let key = env.DASHBOARD_TLS_KEY || path.join('data', 'tls', 'key.pem')
+  let file = env.BOOKMARKS_FILE || path.join('data', 'dashboard.md')
+  let cert = env.BOOKMARKS_TLS_CERT || path.join('data', 'tls', 'cert.pem')
+  let key = env.BOOKMARKS_TLS_KEY || path.join('data', 'tls', 'key.pem')
   let help = false
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -131,10 +131,10 @@ async function listen(options, store, readAsset, token) {
   })
 }
 
-export async function runDashboard({ argv = process.argv.slice(2), env = process.env, readAsset } = {}) {
+export async function runBookmarks({ argv = process.argv.slice(2), env = process.env, readAsset } = {}) {
   let options
   try {
-    options = parseDashboardArgs(argv, env)
+    options = parseBookmarksArgs(argv, env)
   } catch (error) {
     console.error(error.message)
     process.exit(1)
@@ -144,7 +144,7 @@ export async function runDashboard({ argv = process.argv.slice(2), env = process
     return null
   }
   if (readAsset('index.html') == null) {
-    console.error('Missing built dashboard (index.html). From a checkout, run npm run build.')
+    console.error('Missing built page (index.html). From a checkout, run npm run build.')
     process.exit(1)
   }
 
@@ -170,7 +170,7 @@ export async function runDashboard({ argv = process.argv.slice(2), env = process
   }
 
   const address = server.address()
-  console.log(`Dashboard at https://${options.host}:${address.port}`)
+  console.log(`Bookmarks at https://${options.host}:${address.port}`)
   const stop = () => process.exit(0)
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)

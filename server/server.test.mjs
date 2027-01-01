@@ -4,7 +4,7 @@ import https from 'node:https'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { createStore } from './dashboard-api.mjs'
+import { createStore } from './board-api.mjs'
 import { filesystemAssets, requestPathname, safeRelative, startServer } from './server.mjs'
 import { generateSelfSignedCertificate } from './tls-cert.mjs'
 
@@ -28,7 +28,7 @@ function get(port, pathname) {
   })
 }
 
-describe('dashboard server', () => {
+describe('bookmarks server', () => {
   it('normalizes UI paths and rejects traversal', () => {
     expect(safeRelative('/')).toBe('index.html')
     expect(safeRelative('/assets/app.js')).toBe('assets/app.js')
@@ -39,7 +39,7 @@ describe('dashboard server', () => {
   })
 
   it('serves the built UI and the board API from one port', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-server-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'bookmarks-server-'))
     const dist = path.join(dir, 'dist')
     try {
       mkdirSync(path.join(dist, 'assets'), { recursive: true })
@@ -74,7 +74,7 @@ describe('dashboard server', () => {
         const missing = await get(port, '/missing')
         expect(missing.body).toContain('id="root"')
 
-        const api = await get(port, '/api/dashboard')
+        const api = await get(port, '/api/board')
         expect(api.status).toBe(200)
         expect(JSON.parse(api.body).markdown).toContain('not for git')
       } finally {

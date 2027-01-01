@@ -1,30 +1,30 @@
 /*
- * Styles of the dashboard pages (docs/adr/ADR-0006.md rule 6).
- * Every rule applies only inside .dashboard-ui, so that the pages change no
+ * Styles of the Bookmarks pages (docs/adr/ADR-0006.md rule 6).
+ * Every rule applies only inside .bookmarks-ui, so that the pages change no
  * element of OrgMe. The look of plain elements and of the ui- classes comes
  * from @rbe/orgme-ui. This file holds only what that package has no class for.
  */
 
-.dashboard-ui {
+.bookmarks-ui {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.dashboard-ui .search input,
-.dashboard-ui .field input,
-.dashboard-ui .triple input {
+.bookmarks-ui .search input,
+.bookmarks-ui .field input,
+.bookmarks-ui .triple input {
   width: 100%;
 }
 
-.dashboard-ui .controls {
+.bookmarks-ui .controls {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
 
-.dashboard-ui .select {
+.bookmarks-ui .select {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -32,23 +32,23 @@
   font-size: 13px;
 }
 
-.dashboard-ui .status,
-.dashboard-ui .error.inline {
+.bookmarks-ui .status,
+.bookmarks-ui .error.inline {
   margin: 0;
   font-size: 13px;
 }
 
-.dashboard-ui .error,
-.dashboard-ui .danger {
+.bookmarks-ui .error,
+.bookmarks-ui .danger {
   color: var(--bad);
 }
 
-.dashboard-ui .group {
+.bookmarks-ui .group {
   margin: 0 0 20px;
 }
 
-.dashboard-ui .group-toggle,
-.dashboard-ui .fold-toggle {
+.bookmarks-ui .group-toggle,
+.bookmarks-ui .fold-toggle {
   display: flex;
   gap: 8px;
   border: 0;
@@ -57,27 +57,27 @@
   text-align: left;
 }
 
-.dashboard-ui .group-toggle {
+.bookmarks-ui .group-toggle {
   align-items: center;
   width: 100%;
   margin: 0 0 10px;
   padding: 4px 0;
 }
 
-.dashboard-ui .group-label {
+.bookmarks-ui .group-label {
   margin: 0;
 }
 
-.dashboard-ui .count,
-.dashboard-ui .muted {
+.bookmarks-ui .count,
+.bookmarks-ui .muted {
   color: var(--muted);
 }
 
-.dashboard-ui .count {
+.bookmarks-ui .count {
   font-size: 12px;
 }
 
-.dashboard-ui .chevron {
+.bookmarks-ui .chevron {
   width: 0;
   height: 0;
   border-top: 5px solid transparent;
@@ -85,57 +85,57 @@
   border-left: 6px solid var(--muted);
 }
 
-.dashboard-ui .chevron.open {
+.bookmarks-ui .chevron.open {
   transform: rotate(90deg);
 }
 
-.dashboard-ui .cards {
+.bookmarks-ui .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 12px;
 }
 
-.dashboard-ui .card.pinned {
+.bookmarks-ui .card.pinned {
   border-left: 4px solid var(--accent);
 }
 
-.dashboard-ui .card header,
-.dashboard-ui .fold-head,
-.dashboard-ui .name-line,
-.dashboard-ui .dialog-head,
-.dashboard-ui .block-head,
-.dashboard-ui .row-actions {
+.bookmarks-ui .card header,
+.bookmarks-ui .fold-head,
+.bookmarks-ui .name-line,
+.bookmarks-ui .dialog-head,
+.bookmarks-ui .block-head,
+.bookmarks-ui .row-actions {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.dashboard-ui .card header {
+.bookmarks-ui .card header {
   justify-content: space-between;
   align-items: flex-start;
 }
 
-.dashboard-ui .name {
+.bookmarks-ui .name {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
 }
 
-.dashboard-ui .summary,
-.dashboard-ui .meta,
-.dashboard-ui .note,
-.dashboard-ui .hint {
+.bookmarks-ui .summary,
+.bookmarks-ui .meta,
+.bookmarks-ui .note,
+.bookmarks-ui .hint {
   margin: 6px 0 0;
 }
 
-.dashboard-ui .meta,
-.dashboard-ui .hint,
-.dashboard-ui .role {
+.bookmarks-ui .meta,
+.bookmarks-ui .hint,
+.bookmarks-ui .role {
   color: var(--muted);
   font-size: 13px;
 }
 
-.dashboard-ui .note span {
+.bookmarks-ui .note span {
   display: block;
   color: var(--muted);
   font-size: 11px;
@@ -143,18 +143,18 @@
   text-transform: uppercase;
 }
 
-.dashboard-ui .tags,
-.dashboard-ui .links {
+.bookmarks-ui .tags,
+.bookmarks-ui .links {
   margin-top: 10px;
 }
 
-.dashboard-ui .links {
+.bookmarks-ui .links {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
 }
 
-.dashboard-ui .links a {
+.bookmarks-ui .links a {
   display: inline-flex;
   gap: 6px;
   align-items: center;
@@ -162,16 +162,16 @@
   overflow-wrap: anywhere;
 }
 
-.dashboard-ui .role {
+.bookmarks-ui .role {
   font-family: var(--mono);
   font-size: 11px;
 }
 
-.dashboard-ui .row-actions {
+.bookmarks-ui .row-actions {
   margin-left: auto;
 }
 
-.dashboard-ui .list-row {
+.bookmarks-ui .list-row {
   display: grid;
   grid-template-columns: minmax(140px, 1.1fr) minmax(140px, 1.2fr) minmax(160px, 1.3fr) auto;
   gap: 12px;
@@ -180,14 +180,14 @@
   border-bottom: 1px solid var(--line);
 }
 
-.dashboard-ui .list-side {
+.bookmarks-ui .list-side {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 6px;
 }
 
-.dashboard-ui .pin {
+.bookmarks-ui .pin {
   width: 8px;
   height: 8px;
   border-radius: 99px;
@@ -195,25 +195,25 @@
   display: inline-block;
 }
 
-.dashboard-ui .fold {
+.bookmarks-ui .fold {
   border-bottom: 1px solid var(--line);
 }
 
-.dashboard-ui .fold-head {
+.bookmarks-ui .fold-head {
   justify-content: space-between;
 }
 
-.dashboard-ui .fold-toggle {
+.bookmarks-ui .fold-toggle {
   align-items: baseline;
   flex: 1;
   padding: 10px 0;
 }
 
-.dashboard-ui .fold-body {
+.bookmarks-ui .fold-body {
   padding: 0 0 12px 18px;
 }
 
-.dashboard-ui .conflict {
+.bookmarks-ui .conflict {
   margin: 0 0 14px;
   padding: 10px 12px;
   border: 1px solid var(--bad);
@@ -221,51 +221,51 @@
   font-size: 13px;
 }
 
-.dashboard-ui .conflict p,
-.dashboard-ui .conflict dl {
+.bookmarks-ui .conflict p,
+.bookmarks-ui .conflict dl {
   margin: 0;
 }
 
-.dashboard-ui .conflict h3 {
+.bookmarks-ui .conflict h3 {
   margin: 10px 0 4px;
   font-size: 13px;
 }
 
-.dashboard-ui .conflict dl > div {
+.bookmarks-ui .conflict dl > div {
   display: grid;
   grid-template-columns: 110px 1fr;
   gap: 8px;
 }
 
-.dashboard-ui .conflict dt {
+.bookmarks-ui .conflict dt {
   color: var(--muted);
 }
 
-.dashboard-ui .conflict dd {
+.bookmarks-ui .conflict dd {
   margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
 
-.dashboard-ui .other-text h3 {
+.bookmarks-ui .other-text h3 {
   margin: 14px 0 0;
   font-size: 13px;
 }
 
-.dashboard-ui .other-text pre {
+.bookmarks-ui .other-text pre {
   max-height: 160px;
   overflow: auto;
 }
 
-.dashboard-ui .foot {
+.bookmarks-ui .foot {
   font-size: 13px;
 }
 
-.dashboard-ui .hand {
+.bookmarks-ui .hand {
   margin: 8px 0;
 }
 
-.dashboard-ui .foot code {
+.bookmarks-ui .foot code {
   display: inline-block;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -275,30 +275,30 @@
  * The native dialog with the look of ui-modal. The form holds the padding, so
  * that a click beside a field does not count as a click on the backdrop.
  */
-.dashboard-ui dialog.ui-modal {
+.bookmarks-ui dialog.ui-modal {
   width: min(640px, calc(100vw - 24px));
   padding: 0;
   color: var(--fg);
 }
 
-.dashboard-ui dialog form {
+.bookmarks-ui dialog form {
   padding: 20px;
 }
 
-.dashboard-ui dialog::backdrop {
+.bookmarks-ui dialog::backdrop {
   background: var(--scrim);
 }
 
-.dashboard-ui .dialog-head {
+.bookmarks-ui .dialog-head {
   justify-content: space-between;
   align-items: baseline;
 }
 
-.dashboard-ui .ui-modal-actions .danger {
+.bookmarks-ui .ui-modal-actions .danger {
   margin-right: auto;
 }
 
-.dashboard-ui .field {
+.bookmarks-ui .field {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -307,58 +307,58 @@
   font-size: 12px;
 }
 
-.dashboard-ui .split {
+.bookmarks-ui .split {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
-.dashboard-ui .check {
+.bookmarks-ui .check {
   display: flex;
   gap: 8px;
   align-items: center;
   margin: 4px 0 12px;
 }
 
-.dashboard-ui .block-head {
+.bookmarks-ui .block-head {
   justify-content: space-between;
   margin-top: 8px;
 }
 
-.dashboard-ui .block-head h3 {
+.bookmarks-ui .block-head h3 {
   margin: 0;
   font-size: 14px;
 }
 
-.dashboard-ui .triple {
+.bookmarks-ui .triple {
   display: grid;
   grid-template-columns: 1fr 1.4fr auto;
   gap: 6px;
   margin-top: 6px;
 }
 
-.dashboard-ui .links-edit {
+.bookmarks-ui .links-edit {
   grid-template-columns: 0.8fr 1.4fr 0.6fr auto;
 }
 
 @media (max-width: 700px) {
-  .dashboard-ui .list-row,
-  .dashboard-ui .split,
-  .dashboard-ui .links-edit,
-  .dashboard-ui .triple {
+  .bookmarks-ui .list-row,
+  .bookmarks-ui .split,
+  .bookmarks-ui .links-edit,
+  .bookmarks-ui .triple {
     grid-template-columns: 1fr;
   }
 
-  .dashboard-ui .list-side {
+  .bookmarks-ui .list-side {
     align-items: flex-start;
   }
 
-  .dashboard-ui .group-toggle,
-  .dashboard-ui .fold-toggle,
-  .dashboard-ui .links a,
-  .dashboard-ui .check,
-  .dashboard-ui input:not([type='checkbox']),
-  .dashboard-ui select {
+  .bookmarks-ui .group-toggle,
+  .bookmarks-ui .fold-toggle,
+  .bookmarks-ui .links a,
+  .bookmarks-ui .check,
+  .bookmarks-ui input:not([type='checkbox']),
+  .bookmarks-ui select {
     min-height: 40px;
   }
 }

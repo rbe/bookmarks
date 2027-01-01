@@ -3,7 +3,7 @@ import type { Language } from './language'
 const number = (value: number, locale: string) => value.toLocaleString(locale)
 
 const de = {
-  title: 'Dashboard',
+  title: 'Bookmarks',
   subtitle: 'Lokale Übersicht',
   search: 'Systeme, Tags, URLs suchen',
   view: 'Ansicht',
@@ -35,7 +35,7 @@ const de = {
   editDeleted:
     'Dieses System wurde außerhalb dieses Fensters gelöscht, während du es bearbeitet hast. Das Formular enthält deine Fassung. „Speichern“ fügt es wieder hinzu. „Abbrechen“ lässt es gelöscht.',
   otherVersion: 'Die andere Fassung',
-  outdatedServer: 'Der Dashboard-Server ist älter als diese Seite. Aktualisiere ihn und starte ihn neu.',
+  outdatedServer: 'Der Bookmarks-Server ist älter als diese Seite. Aktualisiere ihn und starte ihn neu.',
   loadFailed:
     'Die lokale Datei ließ sich nicht lesen. Starte die App mit make dev oder make run, damit sie lokal schreiben kann.',
   pinned: 'Angeheftet',
@@ -109,7 +109,7 @@ env: prod
 export type Messages = typeof de
 
 const en: Messages = {
-  title: 'Dashboard',
+  title: 'Bookmarks',
   subtitle: 'Local overview',
   search: 'Search systems, tags, URLs',
   view: 'View',
@@ -140,7 +140,7 @@ const en: Messages = {
   editDeleted:
     'This system was deleted outside this window while you edited it. The form holds your version. Save adds it again. Cancel leaves it deleted.',
   otherVersion: 'The other version',
-  outdatedServer: 'The dashboard server is older than this page. Update it and start it again.',
+  outdatedServer: 'The Bookmarks server is older than this page. Update it and start it again.',
   loadFailed: 'Could not read the local file. Start the app with make dev or make run so it can write locally.',
   pinned: 'Pinned',
   edit: 'Edit',

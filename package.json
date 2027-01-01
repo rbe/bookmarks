@@ -1,16 +1,16 @@
 {
-  "name": "dashboard",
-  "version": "2.2.0",
-  "description": "Local markdown dashboard for systems and links",
+  "name": "bookmarks",
+  "version": "3.0.0",
+  "description": "Local Markdown board for systems and links",
   "type": "module",
   "bin": {
-    "dashboard": "server/bin/dashboard.mjs"
+    "bookmarks": "server/bin/bookmarks.mjs"
   },
   "files": [
-    "server/bin/dashboard.mjs",
+    "server/bin/bookmarks.mjs",
     "server/cli.mjs",
     "server/server.mjs",
-    "server/dashboard-api.mjs",
+    "server/board-api.mjs",
     "server/subsystem.mjs",
     "server/tls-cert.mjs",
     "server/assistant-tools.mjs",
@@ -19,13 +19,13 @@
     "shared/openapi.json",
     "shared/validate.mjs",
     "dist",
-    "examples/dashboard.example.md",
+    "examples/board.example.md",
     "src",
     "!src/**/*.test.*"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rbe/dashboard.git"
+    "url": "git+https://github.com/rbe/bookmarks.git"
   },
   "engines": {
     "node": ">=24"
@@ -35,13 +35,13 @@
     "generate": "openapi-typescript shared/openapi.json -o shared/schema.ts",
     "build": "npm run generate && tsc --noEmit && vite build",
     "preview": "npm run build && node server/serve.mjs",
-    "dashboard": "node server/bin/dashboard.mjs",
+    "bookmarks": "node server/bin/bookmarks.mjs",
     "test": "vitest run",
     "contract-check": "orgme-contract-check shared/openapi.json"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
-    "@rbe/orgme-contract": "github:rbe/orgme-contract#v0.16.0",
+    "@rbe/orgme-contract": "github:rbe/orgme-contract#v0.19.0",
     "@rbe/orgme-ui": "github:rbe/orgme-ui#v0.1.2",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",

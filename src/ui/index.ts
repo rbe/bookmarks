@@ -1,5 +1,5 @@
-// The UI package of the dashboard (docs/adr/ADR-0006.md rule 5, rule 9 of
-// the contract of rbe/orgme-contract). OrgMe imports "dashboard/ui". The
+// The UI package of Bookmarks (docs/adr/ADR-0006.md rule 5, rule 9 of
+// the contract of rbe/orgme-contract). OrgMe imports "bookmarks/ui". The
 // consumer provides react, react-dom, @rbe/orgme-contract, and
 // @rbe/orgme-ui. The package loads the colour variables of @rbe/orgme-ui.
 // The fonts and the classes come with "@rbe/orgme-ui/styles.css" of the consumer.
@@ -12,21 +12,21 @@ import '../styles.css'
 export type { BoardPageProps } from '../BoardPage'
 export { BoardPage }
 
-/** The pages of the dashboard. */
+/** The pages of Bookmarks. */
 export const routes: SubsystemRoute[] = [{ path: '', Page: packagePage(BoardPage) }]
 
-/** The group of the dashboard in the sidebar. Each href is relative to the mount place, as each route path is. */
-function dashboardGroup(boardLabel: string): SubsystemNavGroup {
-  return { id: 'dashboard', title: 'Dashboard', items: [{ id: 'dashboard-board', label: boardLabel, href: '' }] }
+/** The group of Bookmarks in the sidebar. Each href is relative to the mount place, as each route path is. */
+function bookmarksGroup(boardLabel: string): SubsystemNavGroup {
+  return { id: 'bookmarks', title: 'Bookmarks', items: [{ id: 'bookmarks-board', label: boardLabel, href: '' }] }
 }
 
 export const navGroups: Record<SubsystemLanguage, SubsystemNavGroup> = {
-  de: dashboardGroup('Board'),
-  en: dashboardGroup('Board'),
+  de: bookmarksGroup('Board'),
+  en: bookmarksGroup('Board'),
 }
 
 /** The group for a shell without languages. */
 export const navGroup: SubsystemNavGroup = navGroups.de
 
 /** The whole package, for a shell that takes the exports as one value. */
-export const dashboardUi: SubsystemUiPackage = { navGroup, navGroups, routes }
+export const bookmarksUi: SubsystemUiPackage = { navGroup, navGroups, routes }

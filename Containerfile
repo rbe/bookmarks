@@ -1,4 +1,4 @@
-# Image for the local markdown dashboard. This file compiles nothing.
+# Image of Bookmarks, the local Markdown board. This file compiles nothing.
 # make build writes the tested output to build/dist: the built page, the
 # server files, shared/, and package.json. IMAGE_PREPARE copies it into the
 # image context as dist/. The server imports no npm package, so the image
@@ -21,5 +21,5 @@ ENV PORT=8443
 EXPOSE 8443
 
 # The server defaults to 127.0.0.1, which published ports cannot reach.
-ENTRYPOINT ["node", "server/bin/dashboard.mjs"]
+ENTRYPOINT ["node", "server/bin/bookmarks.mjs"]
 CMD ["--host", "0.0.0.0"]

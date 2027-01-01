@@ -1,6 +1,6 @@
-import { ConflictError, loadDashboard, saveDashboard } from './api'
+import { ConflictError, loadBoard, saveBoard } from './api'
 import type { BoardChange, ChangeResult, Conflict } from './changes'
-import { parseDashboard, serializeDashboard } from './markdown'
+import { parseBoard, serializeBoard } from './markdown'
 import type { Board, System } from './types'
 
 /** What became of one change. */
@@ -87,11 +87,11 @@ class BoardFile {
   }
 
   private async load(): Promise<void> {
-    const file = await loadDashboard(this.apiBase)
+    const file = await loadBoard(this.apiBase)
     this.path = file.path
     this.markdown = file.markdown
     this.revision = file.revision
-    this.saved = parseDashboard(file.markdown)
+    this.saved = parseBoard(file.markdown)
   }
 
   private showBoard(): void {
@@ -110,7 +110,7 @@ class BoardFile {
   private async saveWaiting(): Promise<void> {
     while (this.waiting.length > 0) {
       const outcome = await this.save(this.waiting[0]).catch((error: unknown): Outcome => {
-        console.error('Dashboard: the save failed', error)
+        console.error('Bookmarks: the save failed', error)
         return { kind: 'failed' }
       })
       if (outcome.kind !== 'failed') this.waiting.shift()
@@ -153,9 +153,9 @@ class BoardFile {
   /** Returns false when the file is newer than the board of this window. */
   private async write(change: BoardChange, result: NextBoard): Promise<boolean> {
     const next = { ...this.saved, systems: result.systems }
-    const markdown = serializeDashboard(next)
+    const markdown = serializeBoard(next)
     try {
-      this.revision = await saveDashboard(this.apiBase, markdown, this.revision)
+      this.revision = await saveBoard(this.apiBase, markdown, this.revision)
     } catch (error) {
       if (error instanceof ConflictError) return false
       this.unanswered = { change, markdown, result }
