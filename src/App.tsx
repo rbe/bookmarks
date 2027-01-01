@@ -15,7 +15,7 @@ function standaloneGroup(language: Language) {
 
 /**
  * The own application of the dashboard: the bar of the design package with
- * only the dashboard group (ADR-0026 decision 6 of rbe/finanzdesk), and the
+ * only the dashboard group (ADR-0026 decision 6 of rbe/orgme), and the
  * board on its own origin.
  */
 export function App() {
