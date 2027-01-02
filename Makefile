@@ -36,8 +36,8 @@ NODE_IMAGE ?= docker.io/library/node:$(NODE_VERSION)-bookworm-slim
 
 HELP_LEAD ?= Podman is the only container engine, on a laptop and in CI. Node $(NODE_VERSION) stays in the image. make dev is the Vite dev server on http://127.0.0.1:$(DEV_PORT). The data file is ./$(DATA_FILE).
 
-# The command variables of the contract. NODE_SETUP, NODE_DEPS, and
-# VITEST_COVERAGE come from r-node/node.mk.
+# The command variables of the contract. NODE_SETUP, NODE_DEPS,
+# VITEST_TEST, and VITEST_COVERAGE come from r-node/node.mk.
 SETUP_CMD = $(NODE_SETUP)
 # build writes the built page and the server files to build/dist. Then it runs
 # image-ci of container.mk, which builds the image from build/dist and runs
@@ -54,10 +54,7 @@ BUILD_CMD = set -eu; \
 	cp shared/openapi.json shared/validate.mjs build/dist/shared/; \
 	cp package.json build/dist/; \
 	$(THIS_MAKE) --no-print-directory image-ci
-TEST_CMD = set -eu; \
-	$(NODE_DEPS); \
-	mkdir -p build/test-results build/coverage; \
-	$(NODE) npm test -- --coverage --reporter=default --reporter=json --outputFile.json=build/test-results/results.json
+TEST_CMD = $(VITEST_TEST)
 FORMAT_CMD = set -eu; $(NODE_DEPS); $(NODE) npm exec -- prettier --check .
 FORMAT_FIX_CMD = set -eu; $(NODE_DEPS); $(NODE) npm exec -- prettier --write .
 LINT_CMD = set -eu; $(NODE_DEPS); $(NODE) npm exec -- eslint .
