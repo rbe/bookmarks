@@ -225,6 +225,14 @@ export interface components {
             kind: "read" | "write" | "delete";
             external: boolean;
         };
+        ForeignRequest: {
+            /** @enum {string} */
+            error: "foreign-host" | "foreign-origin";
+        };
+        LoginServiceSilent: {
+            /** @enum {string} */
+            error: "login-service-silent";
+        };
     };
     responses: never;
     parameters: never;
@@ -298,7 +306,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description The route answers only GET. */
@@ -316,7 +324,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -355,7 +363,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description The board file could not be read. */
@@ -373,7 +381,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -425,7 +433,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description The file changed since the revision, and the server saved nothing. Read the board again and make the change on it. */
@@ -452,7 +460,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -507,7 +515,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description The route answers only GET and POST. */
@@ -534,7 +542,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -586,7 +594,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description The route answers only GET and POST. */
@@ -613,7 +621,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -668,7 +676,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No system has this id. */
@@ -704,7 +712,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -744,7 +752,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No system has this id. */
@@ -780,7 +788,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Unauthorized"];
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
