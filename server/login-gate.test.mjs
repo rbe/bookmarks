@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStore } from './board-api.mjs'
+import { responseProblem } from '../shared/validate.mjs'
 import { loginGate } from './cli.mjs'
 import { filesystemAssets, startServer } from './server.mjs'
 import { generateSelfSignedCertificate } from './tls-cert.mjs'
@@ -204,7 +205,9 @@ describe('a request with a login service', () => {
     expect((await get('/api/board', { ...signedIn, host: 'example.org' })).status).toBe(403)
     const save = { method: 'PUT', body: JSON.stringify({ markdown: '' }) }
     const foreign = { ...signedIn, origin: 'https://127.0.0.1:1', 'content-type': 'application/json' }
-    expect((await get('/api/board', foreign, save)).text).toBe('{"error":"foreign-origin"}')
+    const refused = await get('/api/board', foreign, save)
+    expect(refused.text).toBe('{"error":"foreign-origin"}')
+    expect(responseProblem('/api/board', 'PUT', 403, JSON.parse(refused.text))).toBeNull()
     expect((await get('/api/board', { ...foreign, origin }, save)).status).not.toBe(403)
   })
 
@@ -224,6 +227,7 @@ describe('a request with a login service', () => {
     await stopLoginService()
     const answer = await get('/api/board', signedIn)
     expect([answer.status, answer.text]).toEqual([503, '{"error":"login-service-silent"}'])
+    expect(responseProblem('/api/board', 'GET', 503, JSON.parse(answer.text))).toBeNull()
     const page = await get('/', { ...signedIn, accept: 'text/html' })
     expect([page.status, page.text.includes('make run')]).toEqual([503, true])
     expect(console.error).toHaveBeenCalledTimes(3)
