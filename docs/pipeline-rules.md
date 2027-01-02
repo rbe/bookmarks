@@ -7,7 +7,7 @@ The rules of the pipeline stand once, in the skills `r-project-setup` (the Make 
 | | |
 | --- | --- |
 | Image | `ghcr.io/rbe/bookmarks` |
-| Default branch | `master` |
+| Default branch | `main` |
 | Toolchain | Node 24 in the image |
 
 Registry login is `make login`. It reads `REGISTRY_USER` and `REGISTRY_TOKEN` and runs `podman login ghcr.io`. The workflow calls that target. It does not log in itself.
