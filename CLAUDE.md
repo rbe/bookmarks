@@ -16,7 +16,7 @@ This project ships as a container image, with a manual publish.
 | API                 | `/api/board`, contract `shared/openapi.json` |
 | Smoke needle        | `not for git`                                |
 | Image               | `ghcr.io/rbe/bookmarks`                      |
-| Default branch      | `master`                                     |
+| Default branch      | `main`                                       |
 
 `NAME` in the Makefile is the npm package name and the GitHub repository name. Do not commit `data/`.
 
